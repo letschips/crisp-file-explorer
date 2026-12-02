@@ -41,7 +41,7 @@ function loadVerifier(scenario) {
     }, clearTimeout,
     require(id) {
       if (id !== 'obsidian') return require(id);
-      return new Proxy({ requestUrl, addIcon() {}, debounce(fn) { return fn; } }, { get(target, key) { return target[key] ?? EmptyBase; } });
+      return new Proxy({ requestUrl, addIcon() {}, debounce(fn) { return fn; }, ...(scenario.language ? { getLanguage: () => scenario.language } : {}) }, { get(target, key) { return target[key] ?? EmptyBase; } });
     },
   };
   context.window = context;
@@ -100,6 +100,22 @@ for (const kind of ['expired', 'bad signature']) {
       if (kind === 'bad signature') code = `${code.split('.')[0]}.${Buffer.alloc(64).toString('base64url')}`;
       assert.equal((await verifier.verify(code)).valid, false);
       assert.equal(verifier.calls(), 0);
+    } finally { verifier.cleanup(); }
+  });
+}
+
+// The license server sends reasonEn next to the Chinese reason; the English UI shows reasonEn.
+for (const [language, body, expected] of [
+  ['en', { valid: false, reason: '该授权已被吊销', reasonEn: 'This license has been revoked.' }, 'This license has been revoked.'],
+  ['zh', { valid: false, reason: '该授权已被吊销', reasonEn: 'This license has been revoked.' }, '该授权已被吊销'],
+  ['en', { valid: false, reason: '该授权已被吊销' }, '该授权已被吊销'],
+]) {
+  test(`server denial reason follows the UI language (${language}${body.reasonEn ? '' : ', no reasonEn'})`, async () => {
+    const verifier = loadVerifier({ status: 403, body, language });
+    try {
+      const result = await verifier.verify(makeCode());
+      assert.equal(result.valid, false);
+      assert.equal(result.reason, expected);
     } finally { verifier.cleanup(); }
   });
 }
