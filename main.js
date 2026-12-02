@@ -4278,11 +4278,11 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || t("\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650", "License rejected by the server or device limit reached")
+          reason: t(cloudResult?.reason ?? "", cloudResult?.reasonEn ?? cloudResult?.reason ?? "") || t("\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650", "License rejected by the server or device limit reached")
         };
       }
       if (res.status === 200 && cloudResult && cloudResult.valid === true) {
-        return { valid: true, payload, message: cloudResult.message };
+        return { valid: true, payload, message: t(cloudResult.message ?? "", cloudResult.messageEn ?? cloudResult.message ?? "") || cloudResult.message };
       }
       if (res.status >= 400) {
         console.warn(`[Crisp File Explorer] License server unavailable (status ${res.status}), offline fallback`);

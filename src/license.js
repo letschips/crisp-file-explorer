@@ -191,13 +191,13 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || t("授权已被服务端拒绝或设备数已达上限", "License rejected by the server or device limit reached")
+          reason: t(cloudResult?.reason ?? "", cloudResult?.reasonEn ?? cloudResult?.reason ?? "") || t("授权已被服务端拒绝或设备数已达上限", "License rejected by the server or device limit reached")
         };
       }
 
       // 2. 服务端明确批准（200 OK 且 valid: true）
       if (res.status === 200 && cloudResult && cloudResult.valid === true) {
-        return { valid: true, payload, message: cloudResult.message };
+        return { valid: true, payload, message: (t(cloudResult.message ?? "", cloudResult.messageEn ?? cloudResult.message ?? "") || cloudResult.message) };
       }
 
       // 其余情况（404/408/429/5xx、网关故障等）均视为服务不可用，降级离线可用
