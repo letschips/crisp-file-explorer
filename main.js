@@ -40,6 +40,18 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 
+// src/i18n.js
+var obsidian = require("obsidian");
+var UI_ZH = (() => {
+  try {
+    if (typeof obsidian.getLanguage === "function") return /^zh\b/i.test(obsidian.getLanguage() || "en");
+    return /^zh\b/i.test(window.localStorage.getItem("language") || "en");
+  } catch (_) {
+    return true;
+  }
+})();
+var t = (zh, en) => UI_ZH ? zh : en;
+
 // src/constants.js
 var DOT_SIZE = 14;
 var LINE_WIDTH = 28;
@@ -311,7 +323,7 @@ function crispCollectEntries(folder, sort, descendants) {
 function crispNewEntryPath(folderPath, name, note) {
   let base = String(name || "").trim();
   if (!base || base === "." || base === ".." || /[\\/:*?"<>|\x00-\x1f]/.test(base) || /[. ]$/.test(base)) {
-    throw new Error("\u8BF7\u8F93\u5165\u6709\u6548\u540D\u79F0\uFF0C\u4E0D\u8981\u5305\u542B\u659C\u6760\u6216\u7279\u6B8A\u8DEF\u5F84\u5B57\u7B26");
+    throw new Error(t("\u8BF7\u8F93\u5165\u6709\u6548\u540D\u79F0\uFF0C\u4E0D\u8981\u5305\u542B\u659C\u6760\u6216\u7279\u6B8A\u8DEF\u5F84\u5B57\u7B26", "Enter a valid name without slashes or special path characters"));
   }
   if (note && !/\.md$/i.test(base)) base += ".md";
   return folderPath ? `${folderPath}/${base}` : base;
@@ -328,19 +340,19 @@ function crispPaneLayout(mode, width, previous) {
   return previous || "horizontal";
 }
 function crispMoveDestination(file, folder, vault) {
-  if (!file || Array.isArray(file.children) || !Array.isArray(folder?.children)) throw new Error("\u8BF7\u5C06\u5355\u4E2A\u6587\u4EF6\u62D6\u5230\u76EE\u6807\u6587\u4EF6\u5939");
+  if (!file || Array.isArray(file.children) || !Array.isArray(folder?.children)) throw new Error(t("\u8BF7\u5C06\u5355\u4E2A\u6587\u4EF6\u62D6\u5230\u76EE\u6807\u6587\u4EF6\u5939", "Drag a single file onto the target folder"));
   const target = folder.path ? `${folder.path}/${file.name}` : file.name;
   if (target === file.path) return null;
-  if (vault.getAbstractFileByPath(target)) throw new Error("\u76EE\u6807\u76EE\u5F55\u5DF2\u6709\u540C\u540D\u6587\u4EF6\uFF0C\u672A\u8FDB\u884C\u79FB\u52A8");
+  if (vault.getAbstractFileByPath(target)) throw new Error(t("\u76EE\u6807\u76EE\u5F55\u5DF2\u6709\u540C\u540D\u6587\u4EF6\uFF0C\u672A\u8FDB\u884C\u79FB\u52A8", "A file with this name already exists in the target folder. Nothing was moved."));
   return target;
 }
 function crispNameDialog(app, title, submit) {
   const modal = new class extends Modal {
     onOpen() {
       this.setTitle(title);
-      const input = this.contentEl.createEl("input", { type: "text", placeholder: "\u540D\u79F0" });
+      const input = this.contentEl.createEl("input", { type: "text", placeholder: t("\u540D\u79F0", "Name") });
       input.className = "crisp-fe-name-input";
-      input.setAttribute("aria-label", "\u540D\u79F0");
+      input.setAttribute("aria-label", t("\u540D\u79F0", "Name"));
       const error = this.contentEl.createDiv({ cls: "crisp-fe-name-error" });
       error.setAttribute("role", "alert");
       let busy = false;
@@ -351,12 +363,12 @@ function crispNameDialog(app, title, submit) {
           await submit(input.value);
           this.close();
         } catch (e) {
-          error.textContent = e.message || "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5";
+          error.textContent = e.message || t("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5", "Something went wrong. Try again.");
         } finally {
           busy = false;
         }
       };
-      new Setting(this.contentEl).addButton((button) => button.setButtonText("\u53D6\u6D88").onClick(() => this.close())).addButton((button) => button.setButtonText("\u521B\u5EFA").setCta().onClick(save));
+      new Setting(this.contentEl).addButton((button) => button.setButtonText(t("\u53D6\u6D88", "Cancel")).onClick(() => this.close())).addButton((button) => button.setButtonText(t("\u521B\u5EFA", "Create")).setCta().onClick(save));
       input.addEventListener("keydown", (event) => {
         if (event.key === "Enter" && !event.isComposing) {
           event.preventDefault();
@@ -1752,8 +1764,8 @@ function mix(from, to, progress) {
   return from + (to - from) * progress;
 }
 function morphProgress(distance) {
-  const t = clamp(1 - Math.abs(distance) / MORPH_RADIUS, 0, 1);
-  return t * t * (3 - 2 * t);
+  const t2 = clamp(1 - Math.abs(distance) / MORPH_RADIUS, 0, 1);
+  return t2 * t2 * (3 - 2 * t2);
 }
 function gaussianInfluence(distance, sigma) {
   return Math.exp(-(distance * distance) / (2 * sigma * sigma));
@@ -3267,7 +3279,7 @@ var CrispFolderBrowser = class {
     const nativeTools = this.root.querySelector(".nav-buttons-container");
     this.toggle = this.element("div", "clickable-icon nav-action-button crisp-fe-browser-toggle", nativeTools || this.root);
     this.toggle.setAttribute("role", "button");
-    this.toggle.setAttribute("aria-label", "\u5207\u6362\u5230\u53CC\u680F\u6D4F\u89C8");
+    this.toggle.setAttribute("aria-label", t("\u5207\u6362\u5230\u53CC\u680F\u6D4F\u89C8", "Switch to dual-pane browsing"));
     this.toggle.tabIndex = 0;
     crispRegisterIcons();
     setIcon(this.toggle, DUAL_PANE_ICON_ID);
@@ -3279,18 +3291,18 @@ var CrispFolderBrowser = class {
       this.plugin.setDualPaneEnabled(true);
     });
     this.shell = this.element("section", "crisp-fe-browser", this.root);
-    this.shell.setAttribute("aria-label", "\u53CC\u680F\u6587\u4EF6\u6D4F\u89C8\u5668");
+    this.shell.setAttribute("aria-label", t("\u53CC\u680F\u6587\u4EF6\u6D4F\u89C8\u5668", "Dual-pane file browser"));
     this.shell.hidden = true;
     const left = this.element("section", "crisp-fe-browser-navigation", this.shell);
     const leftHeader = this.element("header", "crisp-fe-browser-header", left);
-    this.iconButton(leftHeader, SINGLE_PANE_ICON_ID, "\u5207\u56DE\u5355\u680F\u6587\u4EF6\u6811", () => this.plugin.setDualPaneEnabled(false));
-    this.element("span", "crisp-fe-browser-heading", leftHeader, "\u6587\u4EF6\u5939");
-    this.iconButton(leftHeader, "house", "\u4ED3\u5E93\u6839\u76EE\u5F55", () => this.selectFolder("", true));
-    this.iconButton(leftHeader, "folder-plus", "\u5728\u5F53\u524D\u76EE\u5F55\u65B0\u5EFA\u6587\u4EF6\u5939", () => this.createEntry(false));
-    this.foldAllButton = this.iconButton(leftHeader, "chevrons-up-down", "\u5C55\u5F00\u6240\u6709\u6587\u4EF6\u5939", () => this.toggleAllFolders());
+    this.iconButton(leftHeader, SINGLE_PANE_ICON_ID, t("\u5207\u56DE\u5355\u680F\u6587\u4EF6\u6811", "Back to single-pane file tree"), () => this.plugin.setDualPaneEnabled(false));
+    this.element("span", "crisp-fe-browser-heading", leftHeader, t("\u6587\u4EF6\u5939", "Folders"));
+    this.iconButton(leftHeader, "house", t("\u4ED3\u5E93\u6839\u76EE\u5F55", "Vault root"), () => this.selectFolder("", true));
+    this.iconButton(leftHeader, "folder-plus", t("\u5728\u5F53\u524D\u76EE\u5F55\u65B0\u5EFA\u6587\u4EF6\u5939", "New folder in current folder"), () => this.createEntry(false));
+    this.foldAllButton = this.iconButton(leftHeader, "chevrons-up-down", t("\u5C55\u5F00\u6240\u6709\u6587\u4EF6\u5939", "Expand all folders"), () => this.toggleAllFolders());
     this.tree = this.element("div", "nav-files-container crisp-fe-folder-tree", left);
     this.tree.setAttribute("role", "tree");
-    this.tree.setAttribute("aria-label", "\u6587\u4EF6\u5939\u5BFC\u822A");
+    this.tree.setAttribute("aria-label", t("\u6587\u4EF6\u5939\u5BFC\u822A", "Folder navigation"));
     this.tree.tabIndex = 0;
     this.treeContent = this.element("div", "crisp-fe-folder-tree-content", this.tree);
     this.tree.crispFolderBrowser = this;
@@ -3299,7 +3311,7 @@ var CrispFolderBrowser = class {
     this.separator.tabIndex = 0;
     this.separator.setAttribute("role", "separator");
     this.separator.setAttribute("aria-orientation", "vertical");
-    this.separator.setAttribute("aria-label", "\u8C03\u6574\u4E24\u680F\u5BBD\u5EA6");
+    this.separator.setAttribute("aria-label", t("\u8C03\u6574\u4E24\u680F\u5BBD\u5EA6", "Resize panes"));
     this.separator.setAttribute("aria-valuemin", "100");
     this.separator.setAttribute("aria-valuemax", "500");
     this.listen(this.separator, "pointerdown", (e) => this.startResize(e));
@@ -3317,14 +3329,14 @@ var CrispFolderBrowser = class {
     });
     const right = this.element("section", "crisp-fe-browser-directory", this.shell);
     const rightHeader = this.element("header", "crisp-fe-browser-header", right);
-    this.back = this.iconButton(rightHeader, "chevron-left", "\u8FD4\u56DE\u4E0A\u4E00\u7EA7\u6587\u4EF6\u5939", () => this.selectFolder(crispFolderPath(this.selectedPath), true));
+    this.back = this.iconButton(rightHeader, "chevron-left", t("\u8FD4\u56DE\u4E0A\u4E00\u7EA7\u6587\u4EF6\u5939", "Go to parent folder"), () => this.selectFolder(crispFolderPath(this.selectedPath), true));
     this.heading = this.element("span", "crisp-fe-browser-heading", rightHeader);
-    this.locateButton = this.iconButton(rightHeader, "crosshair", "\u5B9A\u4F4D\u5F53\u524D\u6587\u4EF6", () => this.revealActive(true));
-    this.iconButton(rightHeader, "file-plus", "\u5728\u5F53\u524D\u76EE\u5F55\u65B0\u5EFA\u7B14\u8BB0", () => this.createEntry(true));
-    this.sortButton = this.iconButton(rightHeader, "more-horizontal", "\u6D4F\u89C8\u9009\u9879", (e) => this.showSortMenu(e));
+    this.locateButton = this.iconButton(rightHeader, "crosshair", t("\u5B9A\u4F4D\u5F53\u524D\u6587\u4EF6", "Reveal current file"), () => this.revealActive(true));
+    this.iconButton(rightHeader, "file-plus", t("\u5728\u5F53\u524D\u76EE\u5F55\u65B0\u5EFA\u7B14\u8BB0", "New note in current folder"), () => this.createEntry(true));
+    this.sortButton = this.iconButton(rightHeader, "more-horizontal", t("\u6D4F\u89C8\u9009\u9879", "Browsing options"), (e) => this.showSortMenu(e));
     this.list = this.element("div", "crisp-fe-browser-list", right);
     this.list.setAttribute("role", "list");
-    this.list.setAttribute("aria-label", "\u5F53\u524D\u6587\u4EF6\u5939\u5185\u5BB9");
+    this.list.setAttribute("aria-label", t("\u5F53\u524D\u6587\u4EF6\u5939\u5185\u5BB9", "Current folder contents"));
     this.list.tabIndex = 0;
     this.viewport = this.element("div", "crisp-fe-browser-viewport", this.list);
     this.listen(this.list, "scroll", () => this.renderListWindow(), { passive: true });
@@ -3332,7 +3344,7 @@ var CrispFolderBrowser = class {
       const path = event.target.closest("[data-entry-path]")?.dataset.entryPath;
       if (path) this.focusedEntryPath = path;
     });
-    this.empty = this.element("div", "crisp-fe-browser-empty", right, "\u8FD9\u4E2A\u6587\u4EF6\u5939\u662F\u7A7A\u7684");
+    this.empty = this.element("div", "crisp-fe-browser-empty", right, t("\u8FD9\u4E2A\u6587\u4EF6\u5939\u662F\u7A7A\u7684", "This folder is empty"));
     this.empty.hidden = true;
     this.listen(this.treeContent, "click", (e) => this.handleTreeClick(e));
     this.listen(this.tree, "keydown", (e) => this.handleTreeKey(e));
@@ -3381,7 +3393,7 @@ var CrispFolderBrowser = class {
   runAction(action) {
     return Promise.resolve().then(action).catch((error) => {
       console.error("Crisp File Explorer action failed", error);
-      new Notice(error.message || "\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5");
+      new Notice(error.message || t("\u64CD\u4F5C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5", "Something went wrong. Try again."));
     });
   }
   releaseKeyScope() {
@@ -3391,13 +3403,13 @@ var CrispFolderBrowser = class {
   }
   createEntry(note, folderPath = this.selectedPath) {
     this.nameModal?.close();
-    this.nameModal = crispNameDialog(this.plugin.app, note ? "\u65B0\u5EFA\u7B14\u8BB0" : "\u65B0\u5EFA\u6587\u4EF6\u5939", async (name) => {
-      if (this.destroyed) throw new Error("\u6D4F\u89C8\u5668\u5DF2\u5173\u95ED\uFF0C\u8BF7\u91CD\u65B0\u64CD\u4F5C");
+    this.nameModal = crispNameDialog(this.plugin.app, note ? t("\u65B0\u5EFA\u7B14\u8BB0", "New note") : t("\u65B0\u5EFA\u6587\u4EF6\u5939", "New folder"), async (name) => {
+      if (this.destroyed) throw new Error(t("\u6D4F\u89C8\u5668\u5DF2\u5173\u95ED\uFF0C\u8BF7\u91CD\u65B0\u64CD\u4F5C", "The browser was closed. Try again."));
       const parent = this.folder(folderPath);
-      if (!parent) throw new Error("\u76EE\u6807\u76EE\u5F55\u5DF2\u4E0D\u5B58\u5728");
+      if (!parent) throw new Error(t("\u76EE\u6807\u76EE\u5F55\u5DF2\u4E0D\u5B58\u5728", "The target folder no longer exists"));
       const path = crispNewEntryPath(parent.path, name, note);
       const vault = this.plugin.app.vault;
-      if (vault.getAbstractFileByPath(path)) throw new Error("\u5DF2\u6709\u540C\u540D\u9879\u76EE\uFF0C\u8BF7\u6362\u4E00\u4E2A\u540D\u79F0");
+      if (vault.getAbstractFileByPath(path)) throw new Error(t("\u5DF2\u6709\u540C\u540D\u9879\u76EE\uFF0C\u8BF7\u6362\u4E00\u4E2A\u540D\u79F0", "An item with this name already exists. Choose another name."));
       if (note) {
         const file = await vault.create(path, "");
         this.dirty = true;
@@ -3421,16 +3433,16 @@ var CrispFolderBrowser = class {
     const isFolder = Array.isArray(file.children);
     const add = (title, icon, action) => menu.addItem((item) => item.setTitle(title).setIcon(icon).onClick(() => this.runAction(action)));
     if (isFolder) {
-      add("\u65B0\u5EFA\u7B14\u8BB0", "file-plus", () => this.createEntry(true, file.path));
-      add("\u65B0\u5EFA\u6587\u4EF6\u5939", "folder-plus", () => this.createEntry(false, file.path));
+      add(t("\u65B0\u5EFA\u7B14\u8BB0", "New note"), "file-plus", () => this.createEntry(true, file.path));
+      add(t("\u65B0\u5EFA\u6587\u4EF6\u5939", "New folder"), "folder-plus", () => this.createEntry(false, file.path));
     } else {
-      add("\u6253\u5F00", "file-text", () => this.openEntry(file.path));
-      add("\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00", "file-plus", () => this.openEntry(file.path, { ctrlKey: true }));
+      add(t("\u6253\u5F00", "Open"), "file-text", () => this.openEntry(file.path));
+      add(t("\u5728\u65B0\u6807\u7B7E\u9875\u6253\u5F00", "Open in new tab"), "file-plus", () => this.openEntry(file.path, { ctrlKey: true }));
     }
     if (file.path) {
       menu.addSeparator();
-      add("\u91CD\u547D\u540D", "pencil", () => this.plugin.app.fileManager.promptForFileRename(file));
-      add("\u5220\u9664\u2026", "trash-2", () => this.plugin.app.fileManager.promptForDeletion(file));
+      add(t("\u91CD\u547D\u540D", "Rename"), "pencil", () => this.plugin.app.fileManager.promptForFileRename(file));
+      add(t("\u5220\u9664\u2026", "Delete\u2026"), "trash-2", () => this.plugin.app.fileManager.promptForDeletion(file));
     }
     menu.addSeparator();
     this.plugin.app.workspace.trigger("file-menu", menu, file, "crisp-file-explorer");
@@ -3522,7 +3534,7 @@ var CrispFolderBrowser = class {
     this.layout = layout;
     this.shell.classList.toggle("is-vertical", layout === "vertical");
     this.separator.setAttribute("aria-orientation", layout === "vertical" ? "horizontal" : "vertical");
-    this.separator.setAttribute("aria-label", layout === "vertical" ? "\u8C03\u6574\u4E24\u680F\u9AD8\u5EA6" : "\u8C03\u6574\u4E24\u680F\u5BBD\u5EA6");
+    this.separator.setAttribute("aria-label", layout === "vertical" ? t("\u8C03\u6574\u4E24\u680F\u9AD8\u5EA6", "Resize panes") : t("\u8C03\u6574\u4E24\u680F\u5BBD\u5EA6", "Resize panes"));
     this.separator.setAttribute("aria-valuemin", layout === "vertical" ? "90" : "100");
     this.separator.setAttribute("aria-valuemax", layout === "vertical" ? "450" : "500");
     this.separator.setAttribute("aria-valuenow", String(layout === "vertical" ? this.folderHeight || 200 : this.folderWidth || 200));
@@ -3764,7 +3776,7 @@ var CrispFolderBrowser = class {
     const folders = this.expandableFolders();
     const allExpanded = folders.length > 0 && folders.every((path) => this.expanded.has(path));
     if (this.foldAllButton) {
-      const label = allExpanded ? "\u6536\u8D77\u6240\u6709\u6587\u4EF6\u5939" : "\u5C55\u5F00\u6240\u6709\u6587\u4EF6\u5939";
+      const label = allExpanded ? t("\u6536\u8D77\u6240\u6709\u6587\u4EF6\u5939", "Collapse all folders") : t("\u5C55\u5F00\u6240\u6709\u6587\u4EF6\u5939", "Expand all folders");
       this.foldAllButton.setAttribute("aria-label", label);
       this.foldAllButton.title = label;
       this.foldAllButton.disabled = folders.length === 0;
@@ -3854,8 +3866,8 @@ var CrispFolderBrowser = class {
     if (!this.entries.some((file) => file.path === this.focusedEntryPath)) this.focusedEntryPath = null;
     this.rowHeight = this.descendants ? 52 : 38;
     this.shell.classList.toggle("is-flat-view", Boolean(this.descendants));
-    this.list.setAttribute("aria-label", this.descendants ? "\u5305\u542B\u5B50\u6587\u4EF6\u5939\u7684\u7B14\u8BB0" : "\u5F53\u524D\u6587\u4EF6\u5939\u5185\u5BB9");
-    this.empty.textContent = this.descendants ? "\u5F53\u524D\u76EE\u5F55\u53CA\u5B50\u76EE\u5F55\u4E2D\u6CA1\u6709\u7B14\u8BB0" : "\u8FD9\u4E2A\u6587\u4EF6\u5939\u662F\u7A7A\u7684";
+    this.list.setAttribute("aria-label", this.descendants ? t("\u5305\u542B\u5B50\u6587\u4EF6\u5939\u7684\u7B14\u8BB0", "Notes including subfolders") : t("\u5F53\u524D\u6587\u4EF6\u5939\u5185\u5BB9", "Current folder contents"));
+    this.empty.textContent = this.descendants ? t("\u5F53\u524D\u76EE\u5F55\u53CA\u5B50\u76EE\u5F55\u4E2D\u6CA1\u6709\u7B14\u8BB0", "No notes in this folder or its subfolders") : t("\u8FD9\u4E2A\u6587\u4EF6\u5939\u662F\u7A7A\u7684", "This folder is empty");
     this.empty.hidden = this.entries.length > 0;
     this.windowKey = "";
     this.renderListWindow();
@@ -3893,7 +3905,7 @@ var CrispFolderBrowser = class {
       if (this.descendants) {
         const parent = crispFolderPath(file.path);
         const relative = this.selectedPath && parent.startsWith(`${this.selectedPath}/`) ? parent.slice(this.selectedPath.length + 1) : parent;
-        this.element("span", "crisp-fe-browser-path", label, parent === this.selectedPath ? "\u5F53\u524D\u76EE\u5F55" : relative || "\u4ED3\u5E93\u6839\u76EE\u5F55");
+        this.element("span", "crisp-fe-browser-path", label, parent === this.selectedPath ? t("\u5F53\u524D\u76EE\u5F55", "Current folder") : relative || t("\u4ED3\u5E93\u6839\u76EE\u5F55", "Vault root"));
       }
       if (isFolder) setIcon(this.element("span", "crisp-fe-browser-entry-chevron", row), "chevron-right");
       row.classList.toggle("is-active", file.path === activePath);
@@ -3928,13 +3940,13 @@ var CrispFolderBrowser = class {
       const newTab = Boolean(event.metaKey || event.ctrlKey);
       this.plugin.app.workspace.getLeaf(newTab ? "tab" : false).openFile(file).catch((error) => {
         console.error("Crisp File Explorer could not open file", error);
-        new Notice("\u6587\u4EF6\u6253\u5F00\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5");
+        new Notice(t("\u6587\u4EF6\u6253\u5F00\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5", "Could not open the file. Try again."));
       });
     }
   }
   showSortMenu(event) {
     const menu = new Menu();
-    for (const [value, title] of [["name", "\u6309\u540D\u79F0\u6392\u5E8F"], ["modified", "\u6700\u8FD1\u4FEE\u6539\u4F18\u5148"]]) {
+    for (const [value, title] of [["name", t("\u6309\u540D\u79F0\u6392\u5E8F", "Sort by name")], ["modified", t("\u6700\u8FD1\u4FEE\u6539\u4F18\u5148", "Recently modified first")]]) {
       menu.addItem((item) => item.setTitle(title).setChecked(this.sort === value).onClick(() => {
         this.sort = value;
         this.plugin.settings.dualPaneSort = value;
@@ -3943,10 +3955,10 @@ var CrispFolderBrowser = class {
       }));
     }
     menu.addSeparator();
-    menu.addItem((item) => item.setTitle("\u5305\u542B\u5B50\u6587\u4EF6\u5939\u7B14\u8BB0").setIcon("layers").setChecked(this.descendants).onClick(() => this.setDescendants(!this.descendants)));
-    menu.addItem((item) => item.setTitle("\u81EA\u52A8\u8DDF\u968F\u5F53\u524D\u6587\u4EF6").setIcon("crosshair").setChecked(normalizeFollowActiveFile(this.plugin.settings.followActiveFile) !== "off").onClick(() => this.toggleFollowActive()));
+    menu.addItem((item) => item.setTitle(t("\u5305\u542B\u5B50\u6587\u4EF6\u5939\u7B14\u8BB0", "Include subfolder notes")).setIcon("layers").setChecked(this.descendants).onClick(() => this.setDescendants(!this.descendants)));
+    menu.addItem((item) => item.setTitle(t("\u81EA\u52A8\u8DDF\u968F\u5F53\u524D\u6587\u4EF6", "Follow current file")).setIcon("crosshair").setChecked(normalizeFollowActiveFile(this.plugin.settings.followActiveFile) !== "off").onClick(() => this.toggleFollowActive()));
     menu.addSeparator();
-    for (const [mode, title] of [["auto", "\u81EA\u52A8\u5E03\u5C40"], ["horizontal", "\u5DE6\u53F3\u5206\u680F"], ["vertical", "\u4E0A\u4E0B\u5206\u680F"]]) {
+    for (const [mode, title] of [["auto", t("\u81EA\u52A8\u5E03\u5C40", "Auto layout")], ["horizontal", t("\u5DE6\u53F3\u5206\u680F", "Side by side")], ["vertical", t("\u4E0A\u4E0B\u5206\u680F", "Stacked")]]) {
       menu.addItem((item) => item.setTitle(title).setChecked((this.plugin.settings.dualPaneLayout || "auto") === mode).onClick(() => {
         this.plugin.settings.dualPaneLayout = mode;
         this.plugin.saveSettings();
@@ -4161,7 +4173,7 @@ function subtleTrusted() {
 async function importEd25519PublicKey(pem) {
   const pemContents = pem.replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "").replace(/\s/g, "");
   const der = base64UrlToUint8Array(pemContents);
-  if (!SUBTLE) throw new Error("WebCrypto \u5728\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u53EF\u7528");
+  if (!SUBTLE) throw new Error(t("WebCrypto \u5728\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u53EF\u7528", "WebCrypto is unavailable in this environment"));
   return await SUBTLE.importKey(
     "spki",
     der.buffer,
@@ -4213,22 +4225,22 @@ function verifyLicenseCode(licenseCode, targetPluginId = "crisp-file-explorer", 
 }
 async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-file-explorer", skipOnline = false) {
   const trimmed = normalizeLicenseCode(licenseCode);
-  if (!trimmed) return { valid: false, reason: "\u6388\u6743\u7801\u4E3A\u7A7A" };
+  if (!trimmed) return { valid: false, reason: t("\u6388\u6743\u7801\u4E3A\u7A7A", "License key is empty") };
   const parts = trimmed.split(".");
-  if (parts.length !== 2) return { valid: false, reason: "\u6388\u6743\u7801\u683C\u5F0F\u65E0\u6548" };
+  if (parts.length !== 2) return { valid: false, reason: t("\u6388\u6743\u7801\u683C\u5F0F\u65E0\u6548", "Invalid license key format") };
   const [payloadBase64, signatureBase64] = parts;
   try {
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadBase64));
     const payload = JSON.parse(payloadJson);
-    if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) return { valid: false, reason: "\u6388\u6743\u7801\u4E0D\u5C5E\u4E8E Crisp \u7CFB\u5217\u63D2\u4EF6" };
+    if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) return { valid: false, reason: t("\u6388\u6743\u7801\u4E0D\u5C5E\u4E8E Crisp \u7CFB\u5217\u63D2\u4EF6", "This license key is not for a Crisp plugin") };
     const features = Array.isArray(payload.features) ? payload.features : [];
     if (!features.includes("all") && !features.includes(targetPluginId)) {
-      return { valid: false, reason: `\u8BE5\u6388\u6743\u7801\u672A\u5305\u542B ${targetPluginId} \u6743\u9650` };
+      return { valid: false, reason: t(`\u8BE5\u6388\u6743\u7801\u672A\u5305\u542B ${targetPluginId} \u6743\u9650`, `This license key does not include ${targetPluginId}`) };
     }
     if (payload.expiresAt && new Date(payload.expiresAt).getTime() < Date.now()) {
-      return { valid: false, reason: `\u6388\u6743\u5DF2\u4E8E ${payload.expiresAt.split("T")[0]} \u5230\u671F` };
+      return { valid: false, reason: t(`\u6388\u6743\u5DF2\u4E8E ${payload.expiresAt.split("T")[0]} \u5230\u671F`, `License expired on ${payload.expiresAt.split("T")[0]}`) };
     }
-    if (!SUBTLE || !await subtleTrusted()) return { valid: false, reason: "WebCrypto \u5728\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u53EF\u7528" };
+    if (!SUBTLE || !await subtleTrusted()) return { valid: false, reason: t("WebCrypto \u5728\u5F53\u524D\u8FD0\u884C\u73AF\u5883\u4E0D\u53EF\u7528", "WebCrypto is unavailable in this environment") };
     const publicKey = await importEd25519PublicKey(CRISP_PUBLIC_KEY_PEM);
     const isValid = await SUBTLE.verify(
       "Ed25519",
@@ -4236,7 +4248,7 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
       base64UrlToUint8Array(signatureBase64),
       new TextEncoder().encode(payloadBase64)
     );
-    if (isValid !== true) return { valid: false, reason: "\u6388\u6743\u7B7E\u540D\u65E0\u6548" };
+    if (isValid !== true) return { valid: false, reason: t("\u6388\u6743\u7B7E\u540D\u65E0\u6548", "Invalid license signature") };
     if (skipOnline) return { valid: true, payload };
     try {
       const app = window.app;
@@ -4266,7 +4278,7 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || "\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650"
+          reason: cloudResult?.reason || t("\u6388\u6743\u5DF2\u88AB\u670D\u52A1\u7AEF\u62D2\u7EDD\u6216\u8BBE\u5907\u6570\u5DF2\u8FBE\u4E0A\u9650", "License rejected by the server or device limit reached")
         };
       }
       if (res.status === 200 && cloudResult && cloudResult.valid === true) {
@@ -4279,7 +4291,7 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
     }
     return { valid: true, payload };
   } catch (e) {
-    return { valid: false, reason: `\u89E3\u6790\u6388\u6743\u7801\u5931\u8D25: ${e.message}` };
+    return { valid: false, reason: t(`\u89E3\u6790\u6388\u6743\u7801\u5931\u8D25: ${e.message}`, `Failed to parse license key: ${e.message}`) };
   }
 }
 var LICENSE_PLUGIN_ID = "crisp-file-explorer";
@@ -4364,16 +4376,16 @@ async function adoptSiblingLicense({ app, targetPluginId = LICENSE_PLUGIN_ID, ge
   }
   return null;
 }
-var UNLICENSED_STATUS = "\u274C \u672A\u6FC0\u6D3B\uFF08Crisp File Explorer \u9700\u6FC0\u6D3B\u540E\u4F7F\u7528\uFF0C\u8BF7\u8F93\u5165\u6388\u6743\u7801\uFF09";
+var UNLICENSED_STATUS = t("\u274C \u672A\u6FC0\u6D3B\uFF08Crisp File Explorer \u9700\u6FC0\u6D3B\u540E\u4F7F\u7528\uFF0C\u8BF7\u8F93\u5165\u6388\u6743\u7801\uFF09", "\u274C Not activated (enter a license key to use Crisp File Explorer)");
 function describeLicenseStatus(result) {
   if (!result || !result.valid || !result.payload) {
-    return `\u274C \u672A\u6FC0\u6D3B\uFF08${result && result.reason || "\u6388\u6743\u7801\u65E0\u6548"}\uFF09`;
+    return `\u274C ${t("\u672A\u6FC0\u6D3B", "Not activated")}${t("\uFF08", " (")}${result && result.reason || t("\u6388\u6743\u7801\u65E0\u6548", "Invalid license key")}${t("\uFF09", ")")}`;
   }
   const { userName, expiresAt } = result.payload;
   const details = [];
-  if (userName) details.push(`\u6388\u6743\u7ED9: ${userName}`);
-  details.push(`\u5230\u671F\u65F6\u95F4: ${typeof expiresAt === "string" && expiresAt ? expiresAt.split("T")[0] : "\u957F\u671F\u6709\u6548"}`);
-  return `\u2705 \u5DF2\u6FC0\u6D3B\uFF08${details.join("\uFF0C")}\uFF09`;
+  if (userName) details.push(t(`\u6388\u6743\u7ED9: ${userName}`, `Licensed to: ${userName}`));
+  details.push(t(`\u5230\u671F\u65F6\u95F4: ${typeof expiresAt === "string" && expiresAt ? expiresAt.split("T")[0] : "\u957F\u671F\u6709\u6548"}`, `Expires: ${typeof expiresAt === "string" && expiresAt ? expiresAt.split("T")[0] : "no expiry"}`));
+  return `\u2705 ${t("\u5DF2\u6FC0\u6D3B", "Activated")}${t("\uFF08", " (")}${details.join(t("\uFF0C", ", "))}${t("\uFF09", ")")}`;
 }
 
 // src/entitlement.js
@@ -4617,7 +4629,7 @@ var CrispExplorerOrder = class {
       if (await adapter.exists(dataPath)) imported = crispImportFlexplorer(JSON.parse(await adapter.read(dataPath)));
     } catch (error) {
       console.debug("Crisp File Explorer could not read Flexplorer data", error);
-      if (!auto) new Notice("\u6CA1\u80FD\u8BFB\u53D6 Flexplorer \u7684\u6570\u636E\uFF0C\u672A\u5BFC\u5165");
+      if (!auto) new Notice(t("\u6CA1\u80FD\u8BFB\u53D6 Flexplorer \u7684\u6570\u636E\uFF0C\u672A\u5BFC\u5165", "Could not read Flexplorer data. Nothing was imported."));
       return false;
     }
     if (this.destroyed) return false;
@@ -4629,9 +4641,9 @@ var CrispExplorerOrder = class {
       const folders = Object.fromEntries(Object.entries(imported.folders).filter(([path]) => exists(path)));
       const pinned = imported.pinned.filter(exists);
       this.order = normalizeExplorerOrder({ ...current, folders, pinned, newItems: imported.newItems, flexplorerImported: true });
-      new Notice(`\u5DF2\u4ECE Flexplorer \u5BFC\u5165 ${Object.keys(folders).length} \u4E2A\u6587\u4EF6\u5939\u7684\u987A\u5E8F${pinned.length ? `\u548C ${pinned.length} \u4E2A\u7F6E\u9876` : ""}`);
+      new Notice(t(`\u5DF2\u4ECE Flexplorer \u5BFC\u5165 ${Object.keys(folders).length} \u4E2A\u6587\u4EF6\u5939\u7684\u987A\u5E8F${pinned.length ? `\u548C ${pinned.length} \u4E2A\u7F6E\u9876` : ""}`, `Imported order for ${Object.keys(folders).length} folder(s) from Flexplorer${pinned.length ? ` and ${pinned.length} pin(s)` : ""}`));
     } else {
-      if (!auto && !imported) new Notice("\u6CA1\u6709\u627E\u5230 Flexplorer \u7684\u6392\u5E8F\u6570\u636E");
+      if (!auto && !imported) new Notice(t("\u6CA1\u6709\u627E\u5230 Flexplorer \u7684\u6392\u5E8F\u6570\u636E", "No Flexplorer order data found"));
       this.order = normalizeExplorerOrder({ ...current, flexplorerImported: true });
     }
     await this.plugin.saveSettings();
@@ -4687,10 +4699,10 @@ var CrispExplorerOrder = class {
     if (!this.isActive() || !menu || typeof menu.addItem !== "function" || !file || !file.path) return;
     if (file.path !== "/") {
       const pinned = this.order.pinned.includes(file.path);
-      menu.addItem((item) => item.setTitle(pinned ? "\u53D6\u6D88\u6587\u4EF6\u5217\u8868\u7F6E\u9876" : "\u5728\u6587\u4EF6\u5217\u8868\u7F6E\u9876").setIcon(pinned ? "arrow-down-from-line" : "arrow-up-to-line").onClick(() => this.setPinned(file.path, !pinned)));
+      menu.addItem((item) => item.setTitle(pinned ? t("\u53D6\u6D88\u6587\u4EF6\u5217\u8868\u7F6E\u9876", "Unpin from file list") : t("\u5728\u6587\u4EF6\u5217\u8868\u7F6E\u9876", "Pin to top of file list")).setIcon(pinned ? "arrow-down-from-line" : "arrow-up-to-line").onClick(() => this.setPinned(file.path, !pinned)));
     }
     if (Array.isArray(file.children) && crispOwnList(this.order.folders, file.path)) {
-      menu.addItem((item) => item.setTitle("\u6062\u590D\u6587\u4EF6\u5939\u9ED8\u8BA4\u987A\u5E8F").setIcon("arrow-down-up").onClick(() => this.resetFolder(file.path)));
+      menu.addItem((item) => item.setTitle(t("\u6062\u590D\u6587\u4EF6\u5939\u9ED8\u8BA4\u987A\u5E8F", "Reset folder order")).setIcon("arrow-down-up").onClick(() => this.resetFolder(file.path)));
     }
   }
   async setPinned(path, pinned) {
@@ -4723,7 +4735,7 @@ var CrispExplorerOrder = class {
         if (!self || self.querySelector(":scope > .crisp-fe-order-pin")) continue;
         const mark = self.ownerDocument.createElement("span");
         mark.className = "crisp-fe-order-pin";
-        mark.setAttribute("aria-label", "\u5DF2\u7F6E\u9876");
+        mark.setAttribute("aria-label", t("\u5DF2\u7F6E\u9876", "Pinned"));
         setIcon(mark, "pin");
         self.appendChild(mark);
       }
@@ -4849,7 +4861,7 @@ var CrispExplorerOrder = class {
     if (target.blocked) return;
     this.commitDrop(target).catch((error) => {
       console.error("Crisp File Explorer could not reorder", error);
-      new Notice("Crisp File Explorer\uFF1A\u987A\u5E8F\u6CA1\u6709\u8C03\u6574\u6210\u529F\uFF0C\u8BF7\u91CD\u8BD5");
+      new Notice(t("Crisp File Explorer\uFF1A\u987A\u5E8F\u6CA1\u6709\u8C03\u6574\u6210\u529F\uFF0C\u8BF7\u91CD\u8BD5", "Crisp File Explorer: could not reorder. Try again."));
     });
   }
   showDrop(target, container) {
@@ -4917,7 +4929,7 @@ var CrispExplorerOrder = class {
       this.requestSort();
       await this.plugin.saveSettings();
     }
-    if (failed) new Notice(`Crisp File Explorer\uFF1A${landed.length} \u4E2A\u5DF2\u79FB\u5230\u4F4D\uFF0C${failed} \u4E2A\u6CA1\u6709\u79FB\u52A8\uFF0C\u539F\u4F4D\u7F6E\u548C\u987A\u5E8F\u4FDD\u6301\u4E0D\u53D8`);
+    if (failed) new Notice(t(`Crisp File Explorer\uFF1A${landed.length} \u4E2A\u5DF2\u79FB\u5230\u4F4D\uFF0C${failed} \u4E2A\u6CA1\u6709\u79FB\u52A8\uFF0C\u539F\u4F4D\u7F6E\u548C\u987A\u5E8F\u4FDD\u6301\u4E0D\u53D8`, `Crisp File Explorer: ${landed.length} moved, ${failed} not moved. Their original positions and order are unchanged.`));
   }
   destroy() {
     this.destroyed = true;
@@ -5089,17 +5101,17 @@ function renderAboutCard(container, pluginName, description) {
   card.className = "crisp-fe-about";
   const title = document2.createElement("h3");
   title.className = "crisp-fe-about__title";
-  title.textContent = `\u5173\u4E8E ${pluginName}`;
+  title.textContent = t(`\u5173\u4E8E ${pluginName}`, `About ${pluginName}`);
   const copy = document2.createElement("p");
   copy.className = "crisp-fe-about__description";
   copy.textContent = description;
   const byline = document2.createElement("p");
   byline.className = "crisp-fe-about__author";
   const label = document2.createElement("span");
-  label.textContent = "\u4F5C\u8005\uFF1A";
+  label.textContent = t("\u4F5C\u8005\uFF1A", "Author: ");
   const author = document2.createElement("a");
   author.className = "crisp-fe-about__author-link";
-  author.textContent = "\u5C0F\u7EA2\u4E66 letschips";
+  author.textContent = t("\u5C0F\u7EA2\u4E66 letschips", "letschips on Xiaohongshu");
   author.href = "https://xhslink.cn/m/3MwtKu4822b";
   author.target = "_blank";
   author.rel = "noopener noreferrer";
@@ -5117,7 +5129,7 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
     containerEl.empty();
     const brandHeader = containerEl.createDiv({ cls: "crisp-brand-header" });
     brandHeader.createEl("h2", { text: "Crisp File Explorer" });
-    containerEl.createEl("p", { text: "\u6587\u4EF6\u518D\u591A\uFF0C\u4E5F\u627E\u5F97\u5230", cls: "crisp-brand-slogan" });
+    containerEl.createEl("p", { text: t("\u6587\u4EF6\u518D\u591A\uFF0C\u4E5F\u627E\u5F97\u5230", "Find any file, however many you have"), cls: "crisp-brand-slogan" });
     const createGroup = (title, description, open = false) => {
       const details = containerEl.createEl("details", {
         cls: `crisp-fe-setting-card${open ? " is-open" : ""}`
@@ -5144,11 +5156,11 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
       return body;
     };
     const licenseGroup = createGroup(
-      "\u8F6F\u4EF6\u6388\u6743",
-      "\u672C\u5730 Ed25519 \u7B7E\u540D\u9A8C\u8BC1\u4E0E\u5728\u7EBF\u8BBE\u5907\u6821\u9A8C",
+      t("\u8F6F\u4EF6\u6388\u6743", "License"),
+      t("\u672C\u5730 Ed25519 \u7B7E\u540D\u9A8C\u8BC1\u4E0E\u5728\u7EBF\u8BBE\u5907\u6821\u9A8C", "Local Ed25519 signature check and online device verification"),
       true
     );
-    const statusSetting = new Setting(licenseGroup).setName("\u5F53\u524D\u6FC0\u6D3B\u72B6\u6001").setDesc("\u6B63\u5728\u9A8C\u8BC1\u6388\u6743\u72B6\u6001...");
+    const statusSetting = new Setting(licenseGroup).setName(t("\u5F53\u524D\u6FC0\u6D3B\u72B6\u6001", "License status")).setDesc(t("\u6B63\u5728\u9A8C\u8BC1\u6388\u6743\u72B6\u6001...", "Checking license status..."));
     if (this.plugin.settings.licenseCode) {
       const wasLicensed = fileExplorerEntitled(this.plugin);
       this.plugin.refreshLicense({ online: true }).then((verifyRes) => {
@@ -5158,26 +5170,26 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
         }
         statusSetting.setDesc(describeLicenseStatus(verifyRes));
       }).catch(() => {
-        statusSetting.setDesc("\u274C \u672A\u6FC0\u6D3B\uFF08\u6388\u6743\u72B6\u6001\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u9A8C\u8BC1\uFF09");
+        statusSetting.setDesc(t("\u274C \u672A\u6FC0\u6D3B\uFF08\u6388\u6743\u72B6\u6001\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u9A8C\u8BC1\uFF09", "\u274C Not activated (could not read license status. Verify again.)"));
       });
     } else {
       statusSetting.setDesc(UNLICENSED_STATUS);
     }
-    new Setting(licenseGroup).setName("\u8F93\u5165\u6388\u6743\u7801").setDesc("\u7C98\u8D34\u8D2D\u4E70\u83B7\u53D6\u7684 Crisp Suite \u6388\u6743\u7801\u3002\u6FC0\u6D3B\u65F6\u4F1A\u8054\u7F51\u6821\u9A8C\u8BBE\u5907\u6570\u91CF\uFF0C\u7F51\u7EDC\u4E0D\u53EF\u7528\u65F6\u964D\u7EA7\u4E3A\u672C\u5730\u7B7E\u540D\u9A8C\u8BC1\uFF1B\u7ED3\u679C\u5728\u5F53\u524D\u4F1A\u8BDD\u7F13\u5B58 15 \u5206\u949F\u3002").addText((text) => text.setPlaceholder("\u7C98\u8D34 Crisp \u6388\u6743\u7801...").setValue(this.plugin.settings.licenseCode).onChange(async (value) => {
+    new Setting(licenseGroup).setName(t("\u8F93\u5165\u6388\u6743\u7801", "Enter license key")).setDesc(t("\u7C98\u8D34\u8D2D\u4E70\u83B7\u53D6\u7684 Crisp Suite \u6388\u6743\u7801\u3002\u6FC0\u6D3B\u65F6\u4F1A\u8054\u7F51\u6821\u9A8C\u8BBE\u5907\u6570\u91CF\uFF0C\u7F51\u7EDC\u4E0D\u53EF\u7528\u65F6\u964D\u7EA7\u4E3A\u672C\u5730\u7B7E\u540D\u9A8C\u8BC1\uFF1B\u7ED3\u679C\u5728\u5F53\u524D\u4F1A\u8BDD\u7F13\u5B58 15 \u5206\u949F\u3002", "Paste the Crisp Suite license key you purchased. Activation checks the device count online and falls back to local signature verification when offline. Results are cached for 15 minutes per session.")).addText((text) => text.setPlaceholder(t("\u7C98\u8D34 Crisp \u6388\u6743\u7801...", "Paste your Crisp license key...")).setValue(this.plugin.settings.licenseCode).onChange(async (value) => {
       clearLicenseVerificationCache();
       this.plugin.settings.licenseCode = normalizeLicenseCode(value);
       await this.plugin.saveSettings();
       const wasLicensed = fileExplorerEntitled(this.plugin);
       await this.plugin.refreshLicense({ online: false });
       if (wasLicensed !== fileExplorerEntitled(this.plugin)) this.display();
-    })).addButton((button) => button.setButtonText("\u6FC0\u6D3B / \u91CD\u65B0\u9A8C\u8BC1").setCta().onClick(async () => {
+    })).addButton((button) => button.setButtonText(t("\u6FC0\u6D3B / \u91CD\u65B0\u9A8C\u8BC1", "Activate / re-verify")).setCta().onClick(async () => {
       clearLicenseVerificationCache();
       const result = await this.plugin.refreshLicense({ online: true });
       if (result.valid && result.payload) {
-        new Notice(result.payload.userName ? `\u{1F389} Crisp File Explorer \u6FC0\u6D3B\u6210\u529F\uFF01\u6B22\u8FCE\u4F7F\u7528\uFF0C${result.payload.userName}` : "\u{1F389} Crisp File Explorer \u6FC0\u6D3B\u6210\u529F\uFF01");
+        new Notice(result.payload.userName ? t(`\u{1F389} Crisp File Explorer \u6FC0\u6D3B\u6210\u529F\uFF01\u6B22\u8FCE\u4F7F\u7528\uFF0C${result.payload.userName}`, `\u{1F389} Crisp File Explorer activated! Welcome, ${result.payload.userName}`) : t("\u{1F389} Crisp File Explorer \u6FC0\u6D3B\u6210\u529F\uFF01", "\u{1F389} Crisp File Explorer activated!"));
         this.display();
       } else {
-        new Notice(`\u274C \u6FC0\u6D3B\u5931\u8D25: ${result.reason}`);
+        new Notice(t(`\u274C \u6FC0\u6D3B\u5931\u8D25: ${result.reason}`, `\u274C Activation failed: ${result.reason}`));
         this.display();
       }
     }));
@@ -5185,17 +5197,17 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
       renderAboutCard(
         containerEl,
         "Crisp File Explorer",
-        "\u7528\u66F4\u6E05\u6670\u3001\u66F4\u6709\u8D28\u611F\u7684\u6587\u4EF6\u5BFC\u822A\uFF0C\u8BA9\u7B14\u8BB0\u5E93\u6D4F\u89C8\u8F7B\u5FEB\u800C\u6709\u5E8F\u3002"
+        t("\u7528\u66F4\u6E05\u6670\u3001\u66F4\u6709\u8D28\u611F\u7684\u6587\u4EF6\u5BFC\u822A\uFF0C\u8BA9\u7B14\u8BB0\u5E93\u6D4F\u89C8\u8F7B\u5FEB\u800C\u6709\u5E8F\u3002", "Clearer, more refined file navigation that keeps browsing your vault light and orderly.")
       );
       return;
     }
     const orbBody = createGroup(
-      "\u5C0F\u7403\u4E0E\u89C6\u89C9",
-      "\u9009\u62E9\u4EBA\u7269\u3001\u8FD0\u52A8\u7403\u3001\u8868\u60C5\u6216\u9F7F\u8F6E\u7B49\u5C0F\u7403\u6837\u5F0F\u3002",
+      t("\u5C0F\u7403\u4E0E\u89C6\u89C9", "Orb and visuals"),
+      t("\u9009\u62E9\u4EBA\u7269\u3001\u8FD0\u52A8\u7403\u3001\u8868\u60C5\u6216\u9F7F\u8F6E\u7B49\u5C0F\u7403\u6837\u5F0F\u3002", "Choose an orb style such as a character, sports ball, emoji, or gear."),
       true
     );
-    new Setting(orbBody).setName("\u5C0F\u7403\u6837\u5F0F").setDesc("\u9009\u62E9\u53EF\u62D6\u52A8\u5C0F\u7403\u7684\u6837\u5F0F\u3002").addDropdown(
-      (dropdown) => dropdown.addOption("default", "\u9ED8\u8BA4").addOption("randomDaily", "\u6BCF\u65E5\u968F\u673A").addOption("soccer", "Soccer").addOption("basketball", "Basketball").addOption("redball", "Red ball").addOption("tennis", "Tennis").addOption("clown", "Clown").addOption("dragonball", "Dragon Ball").addOption("christmasball", "Christmas Ball").addOption("orangeball", "Orange Ball").addOption("blueball", "Blue Ball").addOption("character1", "Character 1").addOption("character2", "Character 2").addOption("character3", "Character 3").addOption("character4", "Character 4").addOption("character5", "Character 5").addOption("character6", "Character 6 (Labubu Chucky)").addOption("character7", "Character 7 (Hello Kitty)").addOption("character8", "Character 8 (Stitch)").addOption("character9", "Character 9 (Labubu)").addOption("character10", "Character 10 (Grey Labubu)").addOption("shutup", "Shut Up").addOption("snorlax", "Snorlax").addOption("pikachu", "Pikachu").addOption("pokeball", "Poke Ball").addOption("bracelet", "Bracelet").addOption("snorlaxface", "Snorlax Face").addOption("fear", "Fear").addOption("devil", "Devil").addOption("fan", "Ventilation fan").addOption("gear", "Gear").addOption("alfresco", "Alfresco").addOption("mercedes", "Mercedes-Benz").addOption("taiga", "Taiga").addOption("angry", "Angry").addOption("squint", "Squint").addOption("facemask", "Face Mask").addOption("pokerface", "Poker Face").addOption("captainshield", "Captain America Shield").addOption("batman", "Batman").addOption("superman", "Superman").addOption("spiderman", "Spider-Man").addOption("dizzy", "Dizzy Emoji").addOption("vinyl", "Vinyl").setValue(normalizeOrbStyle(this.plugin.settings.orbStyle)).onChange(async (value) => {
+    new Setting(orbBody).setName(t("\u5C0F\u7403\u6837\u5F0F", "Orb style")).setDesc(t("\u9009\u62E9\u53EF\u62D6\u52A8\u5C0F\u7403\u7684\u6837\u5F0F\u3002", "Choose the style of the draggable orb.")).addDropdown(
+      (dropdown) => dropdown.addOption("default", t("\u9ED8\u8BA4", "Default")).addOption("randomDaily", t("\u6BCF\u65E5\u968F\u673A", "Random daily")).addOption("soccer", "Soccer").addOption("basketball", "Basketball").addOption("redball", "Red ball").addOption("tennis", "Tennis").addOption("clown", "Clown").addOption("dragonball", "Dragon Ball").addOption("christmasball", "Christmas Ball").addOption("orangeball", "Orange Ball").addOption("blueball", "Blue Ball").addOption("character1", "Character 1").addOption("character2", "Character 2").addOption("character3", "Character 3").addOption("character4", "Character 4").addOption("character5", "Character 5").addOption("character6", "Character 6 (Labubu Chucky)").addOption("character7", "Character 7 (Hello Kitty)").addOption("character8", "Character 8 (Stitch)").addOption("character9", "Character 9 (Labubu)").addOption("character10", "Character 10 (Grey Labubu)").addOption("shutup", "Shut Up").addOption("snorlax", "Snorlax").addOption("pikachu", "Pikachu").addOption("pokeball", "Poke Ball").addOption("bracelet", "Bracelet").addOption("snorlaxface", "Snorlax Face").addOption("fear", "Fear").addOption("devil", "Devil").addOption("fan", "Ventilation fan").addOption("gear", "Gear").addOption("alfresco", "Alfresco").addOption("mercedes", "Mercedes-Benz").addOption("taiga", "Taiga").addOption("angry", "Angry").addOption("squint", "Squint").addOption("facemask", "Face Mask").addOption("pokerface", "Poker Face").addOption("captainshield", "Captain America Shield").addOption("batman", "Batman").addOption("superman", "Superman").addOption("spiderman", "Spider-Man").addOption("dizzy", "Dizzy Emoji").addOption("vinyl", "Vinyl").setValue(normalizeOrbStyle(this.plugin.settings.orbStyle)).onChange(async (value) => {
         const selectedStyle = normalizeOrbStyle(value);
         this.plugin.settings.orbStyle = selectedStyle;
         this.plugin.updateOrbStyles();
@@ -5203,47 +5215,47 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
       })
     );
     const audioBody = createGroup(
-      "\u97F3\u6548\u53CD\u9988",
-      "\u8BBE\u7F6E\u5C0F\u7403\u7ECF\u8FC7\u8F68\u9053\u523B\u5EA6\u548C\u843D\u5B9A\u65F6\u7684\u58F0\u97F3\u3002",
+      t("\u97F3\u6548\u53CD\u9988", "Sound feedback"),
+      t("\u8BBE\u7F6E\u5C0F\u7403\u7ECF\u8FC7\u8F68\u9053\u523B\u5EA6\u548C\u843D\u5B9A\u65F6\u7684\u58F0\u97F3\u3002", "Set the sounds for the orb passing rail marks and settling."),
       false
     );
-    new Setting(audioBody).setName("\u62D6\u52A8\u97F3\u6548").setDesc("\u5C0F\u7403\u7ECF\u8FC7\u6587\u4EF6\u6811\u6807\u8BB0\u70B9\u65F6\u64AD\u653E\u77ED\u4FC3\u6EF4\u7B54\u58F0\u3002").addToggle(
+    new Setting(audioBody).setName(t("\u62D6\u52A8\u97F3\u6548", "Drag sound")).setDesc(t("\u5C0F\u7403\u7ECF\u8FC7\u6587\u4EF6\u6811\u6807\u8BB0\u70B9\u65F6\u64AD\u653E\u77ED\u4FC3\u6EF4\u7B54\u58F0\u3002", "Play a short tick as the orb passes marks in the file tree.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.soundEnabled).onChange(async (value) => {
         this.plugin.settings.soundEnabled = value;
         await this.plugin.saveSettings();
       })
     );
-    new Setting(audioBody).setName("\u97F3\u6548\u98CE\u683C").setDesc("\u9009\u62E9\u62D6\u52A8\u4E0E\u843D\u5B9A\u786E\u8BA4\u97F3\u6548\u3002").addDropdown(
-      (dropdown) => dropdown.addOption("soft", "Soft tick (\u7ECF\u5178\u8F7B\u578B\u5207\u97F3)").addOption("scale", "Marimba Music Box Scale (\u516B\u97F3\u76D2\u97F3\u9636)").addOption("wooden", "Crisp Muyu Wooden Block (\u6E05\u8106\u6728\u9C7C)").addOption("mechanical", "Mechanical Blue Switch (\u673A\u68B0\u9752\u8F74)").addOption("raindrop", "Crystal Water Drop (\u6E05\u900F\u6C34\u6EF4)").addOption("retro8bit", "Retro 8-Bit Game (8-Bit \u50CF\u7D20\u98CE)").addOption("watchgear", "Vintage Watch Gear (\u540D\u8868\u53D1\u6761)").addOption("bubble", "Bubble Pop (\u8F7B\u67D4\u6C14\u6CE1)").addOption("matchOrb", "Match orb (\u8DDF\u968F\u5C0F\u7403\u9020\u578B)").setValue(normalizeSoundStyle(this.plugin.settings.soundStyle)).onChange(async (value) => {
+    new Setting(audioBody).setName(t("\u97F3\u6548\u98CE\u683C", "Sound style")).setDesc(t("\u9009\u62E9\u62D6\u52A8\u4E0E\u843D\u5B9A\u786E\u8BA4\u97F3\u6548\u3002", "Choose the drag and settle sounds.")).addDropdown(
+      (dropdown) => dropdown.addOption("soft", t("Soft tick (\u7ECF\u5178\u8F7B\u578B\u5207\u97F3)", "Soft tick")).addOption("scale", t("Marimba Music Box Scale (\u516B\u97F3\u76D2\u97F3\u9636)", "Marimba music box scale")).addOption("wooden", t("Crisp Muyu Wooden Block (\u6E05\u8106\u6728\u9C7C)", "Wooden block")).addOption("mechanical", t("Mechanical Blue Switch (\u673A\u68B0\u9752\u8F74)", "Mechanical blue switch")).addOption("raindrop", t("Crystal Water Drop (\u6E05\u900F\u6C34\u6EF4)", "Crystal water drop")).addOption("retro8bit", t("Retro 8-Bit Game (8-Bit \u50CF\u7D20\u98CE)", "Retro 8-bit game")).addOption("watchgear", t("Vintage Watch Gear (\u540D\u8868\u53D1\u6761)", "Vintage watch gear")).addOption("bubble", t("Bubble Pop (\u8F7B\u67D4\u6C14\u6CE1)", "Bubble pop")).addOption("matchOrb", t("Match orb (\u8DDF\u968F\u5C0F\u7403\u9020\u578B)", "Match orb")).setValue(normalizeSoundStyle(this.plugin.settings.soundStyle)).onChange(async (value) => {
         this.plugin.settings.soundStyle = normalizeSoundStyle(value);
         await this.plugin.saveSettings();
       })
     );
-    new Setting(audioBody).setName("\u97F3\u9AD8\u6ED1\u52A8").setDesc("\u6CBF\u6587\u4EF6\u6811\u5411\u4E0B\u62D6\u52A8\u65F6\uFF0C\u97F3\u9AD8\u968F\u4E4B\u5347\u9AD8\u3002").addToggle(
+    new Setting(audioBody).setName(t("\u97F3\u9AD8\u6ED1\u52A8", "Pitch slide")).setDesc(t("\u6CBF\u6587\u4EF6\u6811\u5411\u4E0B\u62D6\u52A8\u65F6\uFF0C\u97F3\u9AD8\u968F\u4E4B\u5347\u9AD8\u3002", "Raise the pitch as you drag down the file tree.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.pitchScaleEnabled).onChange(async (value) => {
         this.plugin.settings.pitchScaleEnabled = value;
         await this.plugin.saveSettings();
       })
     );
-    new Setting(audioBody).setName("\u843D\u5B9A\u97F3\u6548").setDesc("\u5C0F\u7403\u843D\u5728\u67D0\u4E2A\u9879\u76EE\u4E0A\u65F6\u64AD\u653E\u786E\u8BA4\u97F3\u3002").addToggle(
+    new Setting(audioBody).setName(t("\u843D\u5B9A\u97F3\u6548", "Settle sound")).setDesc(t("\u5C0F\u7403\u843D\u5728\u67D0\u4E2A\u9879\u76EE\u4E0A\u65F6\u64AD\u653E\u786E\u8BA4\u97F3\u3002", "Play a confirmation sound when the orb settles on an item.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.releaseSoundEnabled).onChange(async (value) => {
         this.plugin.settings.releaseSoundEnabled = value;
         await this.plugin.saveSettings();
       })
     );
     const activityBody = createGroup(
-      "\u6D3B\u52A8\u4E0E\u78C1\u5438",
-      "\u663E\u793A\u4ECA\u65E5\u4F7F\u7528\u8F68\u8FF9\uFF0C\u5E76\u4E3A\u56FA\u5B9A\u6216\u8FD1\u671F\u5E38\u7528\u6587\u4EF6\u63D0\u4F9B\u78C1\u5438\u3002",
+      t("\u6D3B\u52A8\u4E0E\u78C1\u5438", "Activity and magnets"),
+      t("\u663E\u793A\u4ECA\u65E5\u4F7F\u7528\u8F68\u8FF9\uFF0C\u5E76\u4E3A\u56FA\u5B9A\u6216\u8FD1\u671F\u5E38\u7528\u6587\u4EF6\u63D0\u4F9B\u78C1\u5438\u3002", "Show today's trail and add magnets for pinned and frequently used files."),
       false
     );
-    new Setting(activityBody).setName("\u4ECA\u65E5\u8F68\u8FF9").setDesc("\u5728\u8F68\u9053\u4E0A\u7528\u6DE1\u70B9\u6807\u8BB0\u4ECA\u65E5\u6253\u5F00\u8FC7\u7684\u6587\u4EF6\u3002").addToggle(
+    new Setting(activityBody).setName(t("\u4ECA\u65E5\u8F68\u8FF9", "Today's trail")).setDesc(t("\u5728\u8F68\u9053\u4E0A\u7528\u6DE1\u70B9\u6807\u8BB0\u4ECA\u65E5\u6253\u5F00\u8FC7\u7684\u6587\u4EF6\u3002", "Mark files opened today with faint dots on the rail.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.todayTrailEnabled).onChange(async (value) => {
         this.plugin.settings.todayTrailEnabled = value;
         await this.plugin.saveSettings();
         this.plugin.scheduleRefresh();
       })
     );
-    new Setting(activityBody).setName("\u667A\u80FD\u78C1\u5438\u70B9").setDesc("\u56FA\u5B9A\u6587\u4EF6\u4F18\u5148\uFF0C\u5176\u4F59\u6839\u636E\u8FD1\u671F\u4F7F\u7528\u548C\u6253\u5F00\u9891\u7387\u63D0\u4F9B\u8F7B\u67D4\u78C1\u5438\u3002").addToggle(
+    new Setting(activityBody).setName(t("\u667A\u80FD\u78C1\u5438\u70B9", "Smart magnets")).setDesc(t("\u56FA\u5B9A\u6587\u4EF6\u4F18\u5148\uFF0C\u5176\u4F59\u6839\u636E\u8FD1\u671F\u4F7F\u7528\u548C\u6253\u5F00\u9891\u7387\u63D0\u4F9B\u8F7B\u67D4\u78C1\u5438\u3002", "Pinned files come first; the rest get gentle magnets based on recent use and open frequency.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.frequentMagnetsEnabled).onChange(async (value) => {
         this.plugin.settings.frequentMagnetsEnabled = value;
         await this.plugin.saveSettings();
@@ -5251,45 +5263,45 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
       })
     );
     const interactionBody = createGroup(
-      "\u62D6\u52A8\u4E0E\u6587\u4EF6\u6811",
-      "\u8BBE\u7F6E\u8F68\u9053\u9879\u76EE\u663E\u793A\u3001\u677E\u5F00\u884C\u4E3A\u548C\u6587\u4EF6\u5939\u81EA\u52A8\u5C55\u5F00\u3002",
+      t("\u62D6\u52A8\u4E0E\u6587\u4EF6\u6811", "Drag and file tree"),
+      t("\u8BBE\u7F6E\u8F68\u9053\u9879\u76EE\u663E\u793A\u3001\u677E\u5F00\u884C\u4E3A\u548C\u6587\u4EF6\u5939\u81EA\u52A8\u5C55\u5F00\u3002", "Set which items the rail shows, what happens on release, and folder auto-expand."),
       false
     );
-    new Setting(interactionBody).setName("\u5305\u542B\u6587\u4EF6\u5939").setDesc("\u5728\u52A8\u6548\u8F68\u9053\u4E2D\u540C\u65F6\u663E\u793A\u6587\u4EF6\u5939\u884C\u3002").addToggle(
+    new Setting(interactionBody).setName(t("\u5305\u542B\u6587\u4EF6\u5939", "Include folders")).setDesc(t("\u5728\u52A8\u6548\u8F68\u9053\u4E2D\u540C\u65F6\u663E\u793A\u6587\u4EF6\u5939\u884C\u3002", "Show folder rows on the rail too.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.includeFolders).onChange(async (value) => {
         this.plugin.settings.includeFolders = value;
         await this.plugin.saveSettings();
         this.plugin.scheduleRefresh();
       })
     );
-    new Setting(interactionBody).setName("\u6811\u5F62\u8FDE\u63A5\u7EBF").setDesc("\u7528\u8FDE\u63A5\u7EBF\u6807\u51FA\u6587\u4EF6\u5939\u5C42\u7EA7\uFF0C\u8F68\u9053\u4F5C\u4E3A\u6700\u5916\u4E00\u5C42\u3002\u53EA\u7528\u4E8E\u539F\u751F\u6587\u4EF6\u6811\uFF0C\u53CC\u680F\u6D4F\u89C8\u4E2D\u4E0D\u663E\u793A\u3002").addToggle(
+    new Setting(interactionBody).setName(t("\u6811\u5F62\u8FDE\u63A5\u7EBF", "Tree guide lines")).setDesc(t("\u7528\u8FDE\u63A5\u7EBF\u6807\u51FA\u6587\u4EF6\u5939\u5C42\u7EA7\uFF0C\u8F68\u9053\u4F5C\u4E3A\u6700\u5916\u4E00\u5C42\u3002\u53EA\u7528\u4E8E\u539F\u751F\u6587\u4EF6\u6811\uFF0C\u53CC\u680F\u6D4F\u89C8\u4E2D\u4E0D\u663E\u793A\u3002", "Mark folder levels with connector lines, with the rail as the outermost level. Native file tree only; not shown in dual-pane browsing.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.treeGuidesEnabled).onChange(async (value) => {
         this.plugin.settings.treeGuidesEnabled = value;
         await this.plugin.saveSettings();
         this.plugin.scheduleRefresh();
       })
     );
-    new Setting(interactionBody).setName("\u677E\u5F00\u6253\u5F00\u9879\u76EE").setDesc("\u677E\u5F00\u5C0F\u7403\u65F6\u6253\u5F00\u6700\u8FD1\u7684\u6587\u4EF6\uFF0C\u6216\u5C55\u5F00/\u6536\u8D77\u6700\u8FD1\u7684\u6587\u4EF6\u5939\u3002").addToggle(
+    new Setting(interactionBody).setName(t("\u677E\u5F00\u6253\u5F00\u9879\u76EE", "Open item on release")).setDesc(t("\u677E\u5F00\u5C0F\u7403\u65F6\u6253\u5F00\u6700\u8FD1\u7684\u6587\u4EF6\uFF0C\u6216\u5C55\u5F00/\u6536\u8D77\u6700\u8FD1\u7684\u6587\u4EF6\u5939\u3002", "When you release the orb, open the nearest file or expand/collapse the nearest folder.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.openOnDragRelease).onChange(async (value) => {
         this.plugin.settings.openOnDragRelease = value;
         await this.plugin.saveSettings();
       })
     );
-    new Setting(interactionBody).setName("\u81EA\u52A8\u5C55\u5F00\u6587\u4EF6\u5939").setDesc("\u62D6\u52A8\u65F6\u5C0F\u7403\u505C\u7559\u5728\u6587\u4EF6\u5939\u4E0A\u81EA\u52A8\u5C55\u5F00\u3002").addToggle(
+    new Setting(interactionBody).setName(t("\u81EA\u52A8\u5C55\u5F00\u6587\u4EF6\u5939", "Auto-expand folders")).setDesc(t("\u62D6\u52A8\u65F6\u5C0F\u7403\u505C\u7559\u5728\u6587\u4EF6\u5939\u4E0A\u81EA\u52A8\u5C55\u5F00\u3002", "Expand a folder when the orb rests on it while dragging.")).addToggle(
       (toggle) => toggle.setValue(this.plugin.settings.autoExpandFoldersOnDrag).onChange(async (value) => {
         this.plugin.settings.autoExpandFoldersOnDrag = value;
         await this.plugin.saveSettings();
       })
     );
-    new Setting(interactionBody).setName("\u8DDF\u968F\u5F53\u524D\u6587\u4EF6").setDesc("\u5207\u6362\u5230\u53E6\u4E00\u4E2A\u6587\u4EF6\u65F6\uFF0C\u6587\u4EF6\u6811\u5982\u4F55\u663E\u793A\u5B83\u7684\u4F4D\u7F6E\u3002\u53CC\u680F\u6D4F\u89C8\u53EA\u533A\u5206\u8DDF\u968F\u4E0E\u4E0D\u8DDF\u968F\uFF0C\u53F3\u952E\u83DC\u5355\u91CC\u4E5F\u80FD\u5F00\u5173\u3002").addDropdown(
-      (dropdown) => dropdown.addOption("off", "\u4E0D\u81EA\u52A8\u5C55\u5F00").addOption("reveal", "\u5C55\u5F00\u6240\u5728\u6587\u4EF6\u5939").addOption("focus", "\u5C55\u5F00\u6240\u5728\u6587\u4EF6\u5939\uFF0C\u6536\u8D77\u5176\u4ED6").setValue(this.plugin.settings.followActiveFile).onChange(async (value) => {
+    new Setting(interactionBody).setName(t("\u8DDF\u968F\u5F53\u524D\u6587\u4EF6", "Follow current file")).setDesc(t("\u5207\u6362\u5230\u53E6\u4E00\u4E2A\u6587\u4EF6\u65F6\uFF0C\u6587\u4EF6\u6811\u5982\u4F55\u663E\u793A\u5B83\u7684\u4F4D\u7F6E\u3002\u53CC\u680F\u6D4F\u89C8\u53EA\u533A\u5206\u8DDF\u968F\u4E0E\u4E0D\u8DDF\u968F\uFF0C\u53F3\u952E\u83DC\u5355\u91CC\u4E5F\u80FD\u5F00\u5173\u3002", "How the file tree shows the file's location when you switch files. Dual-pane browsing only distinguishes follow or not; you can also toggle it from the context menu.")).addDropdown(
+      (dropdown) => dropdown.addOption("off", t("\u4E0D\u81EA\u52A8\u5C55\u5F00", "Don't expand")).addOption("reveal", t("\u5C55\u5F00\u6240\u5728\u6587\u4EF6\u5939", "Expand its folder")).addOption("focus", t("\u5C55\u5F00\u6240\u5728\u6587\u4EF6\u5939\uFF0C\u6536\u8D77\u5176\u4ED6", "Expand its folder, collapse others")).setValue(this.plugin.settings.followActiveFile).onChange(async (value) => {
         this.plugin.settings.followActiveFile = value;
         await this.plugin.saveSettings();
       })
     );
     const orderBody = createGroup(
-      "\u6587\u4EF6\u6392\u5E8F",
-      "\u62D6\u5230\u4E24\u884C\u4E4B\u95F4\u8C03\u6574\u987A\u5E8F\uFF0C\u53F3\u952E\u53EF\u4EE5\u7F6E\u9876\u3002",
+      t("\u6587\u4EF6\u6392\u5E8F", "File order"),
+      t("\u62D6\u5230\u4E24\u884C\u4E4B\u95F4\u8C03\u6574\u987A\u5E8F\uFF0C\u53F3\u952E\u53EF\u4EE5\u7F6E\u9876\u3002", "Drag between two rows to reorder; right-click to pin to the top."),
       false
     );
     const order = this.plugin.explorerOrder;
@@ -5298,23 +5310,23 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
     if (order.isFlexplorerEnabled()) {
       orderBody.createDiv({
         cls: "setting-item-description",
-        text: "Flexplorer \u8FD8\u5728\u542F\u7528\uFF0C\u6587\u4EF6\u987A\u5E8F\u6682\u7531\u5B83\u7BA1\u7406\u3002\u5728\u300C\u7B2C\u4E09\u65B9\u63D2\u4EF6\u300D\u91CC\u505C\u7528 Flexplorer \u540E\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u63A5\u7BA1\uFF0C\u5E76\u5BFC\u5165\u4E00\u6B21\u5B83\u7684\u987A\u5E8F\u548C\u7F6E\u9876\u3002"
+        text: t("Flexplorer \u8FD8\u5728\u542F\u7528\uFF0C\u6587\u4EF6\u987A\u5E8F\u6682\u7531\u5B83\u7BA1\u7406\u3002\u5728\u300C\u7B2C\u4E09\u65B9\u63D2\u4EF6\u300D\u91CC\u505C\u7528 Flexplorer \u540E\uFF0C\u8FD9\u91CC\u4F1A\u81EA\u52A8\u63A5\u7BA1\uFF0C\u5E76\u5BFC\u5165\u4E00\u6B21\u5B83\u7684\u987A\u5E8F\u548C\u7F6E\u9876\u3002", "Flexplorer is still enabled and manages file order for now. Disable it under Community plugins and this takes over, importing its order and pins once.")
       });
     }
-    new Setting(orderBody).setName("\u62D6\u52A8\u8C03\u6574\u987A\u5E8F").setDesc("\u62D6\u5230\u4E24\u884C\u4E4B\u95F4\u653E\u4E0B\u5373\u53EF\u8C03\u6574\u987A\u5E8F\uFF1B\u62D6\u5230\u6587\u4EF6\u5939\u4E2D\u95F4\u4ECD\u662F\u79FB\u5165\u6587\u4EF6\u5939\u3002\u5173\u95ED\u540E\u6062\u590D Obsidian \u9ED8\u8BA4\u6392\u5E8F\uFF0C\u5DF2\u4FDD\u5B58\u7684\u987A\u5E8F\u4F1A\u4FDD\u7559\u3002").addToggle(
+    new Setting(orderBody).setName(t("\u62D6\u52A8\u8C03\u6574\u987A\u5E8F", "Drag to reorder")).setDesc(t("\u62D6\u5230\u4E24\u884C\u4E4B\u95F4\u653E\u4E0B\u5373\u53EF\u8C03\u6574\u987A\u5E8F\uFF1B\u62D6\u5230\u6587\u4EF6\u5939\u4E2D\u95F4\u4ECD\u662F\u79FB\u5165\u6587\u4EF6\u5939\u3002\u5173\u95ED\u540E\u6062\u590D Obsidian \u9ED8\u8BA4\u6392\u5E8F\uFF0C\u5DF2\u4FDD\u5B58\u7684\u987A\u5E8F\u4F1A\u4FDD\u7559\u3002", "Drop between two rows to reorder; dropping onto a folder still moves into it. Turning this off restores Obsidian's default order and keeps the saved order.")).addToggle(
       (toggle) => toggle.setValue(orderData.enabled).onChange(async (value) => {
         this.plugin.settings.explorerOrder = normalizeExplorerOrder({ ...this.plugin.settings.explorerOrder, enabled: value });
         order.requestSort();
         await this.plugin.saveSettings();
       })
     );
-    new Setting(orderBody).setName("\u65B0\u6761\u76EE\u4F4D\u7F6E").setDesc("\u8FD8\u6CA1\u6392\u8FC7\u7684\u65B0\u6587\u4EF6\u548C\u65B0\u6587\u4EF6\u5939\u653E\u5728\u54EA\u4E00\u7AEF\u3002").addDropdown((dropdown) => dropdown.addOption("top", "\u6700\u524D").addOption("bottom", "\u6700\u540E").setValue(orderData.newItems).onChange(async (value) => {
+    new Setting(orderBody).setName(t("\u65B0\u6761\u76EE\u4F4D\u7F6E", "New item position")).setDesc(t("\u8FD8\u6CA1\u6392\u8FC7\u7684\u65B0\u6587\u4EF6\u548C\u65B0\u6587\u4EF6\u5939\u653E\u5728\u54EA\u4E00\u7AEF\u3002", "Where new files and folders that haven't been ordered go.")).addDropdown((dropdown) => dropdown.addOption("top", t("\u6700\u524D", "Top")).addOption("bottom", t("\u6700\u540E", "Bottom")).setValue(orderData.newItems).onChange(async (value) => {
       this.plugin.settings.explorerOrder = normalizeExplorerOrder({ ...this.plugin.settings.explorerOrder, newItems: value });
       order.requestSort();
       await this.plugin.saveSettings();
     }));
     const folderCount = Object.keys(orderData.folders).length;
-    new Setting(orderBody).setName("\u4ECE Flexplorer \u5BFC\u5165").setDesc(`\u5F53\u524D\u4FDD\u5B58\u4E86 ${folderCount} \u4E2A\u6587\u4EF6\u5939\u7684\u987A\u5E8F\u3001${orderData.pinned.length} \u4E2A\u7F6E\u9876\u3002\u5BFC\u5165\u4F1A\u7528 Flexplorer \u7684\u987A\u5E8F\u548C\u7F6E\u9876\u66FF\u6362\u8FD9\u4E9B\u3002`).addButton((button) => button.setButtonText("\u5BFC\u5165").onClick(async () => {
+    new Setting(orderBody).setName(t("\u4ECE Flexplorer \u5BFC\u5165", "Import from Flexplorer")).setDesc(t(`\u5F53\u524D\u4FDD\u5B58\u4E86 ${folderCount} \u4E2A\u6587\u4EF6\u5939\u7684\u987A\u5E8F\u3001${orderData.pinned.length} \u4E2A\u7F6E\u9876\u3002\u5BFC\u5165\u4F1A\u7528 Flexplorer \u7684\u987A\u5E8F\u548C\u7F6E\u9876\u66FF\u6362\u8FD9\u4E9B\u3002`, `Saved order for ${folderCount} folder(s) and ${orderData.pinned.length} pin(s). Importing replaces them with Flexplorer's order and pins.`)).addButton((button) => button.setButtonText(t("\u5BFC\u5165", "Import")).onClick(async () => {
       button.setDisabled(true);
       try {
         await order.importFromFlexplorer();
@@ -5322,11 +5334,11 @@ var CrispFileExplorerSettingTab = class extends PluginSettingTab {
         this.display();
       }
     }));
-    new Setting(containerEl).setName("\u8F7B\u91CF\u53CC\u680F\u6D4F\u89C8").setDesc("\u5DE6\u4FA7\u6D4F\u89C8\u6587\u4EF6\u5939\uFF0C\u53F3\u4FA7\u663E\u793A\u5F53\u524D\u76EE\u5F55\u3002\u4E5F\u53EF\u7528\u6587\u4EF6\u6D4F\u89C8\u5668\u9876\u680F\u6309\u94AE\u5207\u6362\u3002").addToggle((toggle) => toggle.setValue(Boolean(this.plugin.settings.dualPaneEnabled)).onChange((value) => this.plugin.setDualPaneEnabled(value)));
+    new Setting(containerEl).setName(t("\u8F7B\u91CF\u53CC\u680F\u6D4F\u89C8", "Dual-pane browsing")).setDesc(t("\u5DE6\u4FA7\u6D4F\u89C8\u6587\u4EF6\u5939\uFF0C\u53F3\u4FA7\u663E\u793A\u5F53\u524D\u76EE\u5F55\u3002\u4E5F\u53EF\u7528\u6587\u4EF6\u6D4F\u89C8\u5668\u9876\u680F\u6309\u94AE\u5207\u6362\u3002", "Browse folders on the left and show the current folder on the right. You can also toggle it from the file explorer header button.")).addToggle((toggle) => toggle.setValue(Boolean(this.plugin.settings.dualPaneEnabled)).onChange((value) => this.plugin.setDualPaneEnabled(value)));
     renderAboutCard(
       containerEl,
       "Crisp File Explorer",
-      "\u7528\u66F4\u6E05\u6670\u3001\u66F4\u6709\u8D28\u611F\u7684\u6587\u4EF6\u5BFC\u822A\uFF0C\u8BA9\u7B14\u8BB0\u5E93\u6D4F\u89C8\u8F7B\u5FEB\u800C\u6709\u5E8F\u3002"
+      t("\u7528\u66F4\u6E05\u6670\u3001\u66F4\u6709\u8D28\u611F\u7684\u6587\u4EF6\u5BFC\u822A\uFF0C\u8BA9\u7B14\u8BB0\u5E93\u6D4F\u89C8\u8F7B\u5FEB\u800C\u6709\u5E8F\u3002", "Clearer, more refined file navigation that keeps browsing your vault light and orderly.")
     );
   }
 };
@@ -5373,12 +5385,12 @@ var CrispFileExplorerPlugin = class extends Plugin {
     });
     this.addCommand({
       id: "toggle-dual-pane",
-      name: "\u5207\u6362\u8F7B\u91CF\u53CC\u680F\u6D4F\u89C8",
+      name: t("\u5207\u6362\u8F7B\u91CF\u53CC\u680F\u6D4F\u89C8", "Toggle dual-pane browsing"),
       callback: () => this.requireLicense(() => this.setDualPaneEnabled(!this.settings.dualPaneEnabled))
     });
     this.addCommand({
       id: "toggle-folder-marks",
-      name: "\u5207\u6362\u6587\u4EF6\u5939\u523B\u5EA6",
+      name: t("\u5207\u6362\u6587\u4EF6\u5939\u523B\u5EA6", "Toggle folder marks"),
       callback: () => this.requireLicense(async () => {
         this.settings.includeFolders = !this.settings.includeFolders;
         await this.saveSettings();
@@ -5387,7 +5399,7 @@ var CrispFileExplorerPlugin = class extends Plugin {
     });
     this.addCommand({
       id: "toggle-tick-sound",
-      name: "\u5207\u6362\u62D6\u52A8\u97F3\u6548",
+      name: t("\u5207\u6362\u62D6\u52A8\u97F3\u6548", "Toggle drag sound"),
       callback: () => this.requireLicense(async () => {
         this.settings.soundEnabled = !this.settings.soundEnabled;
         await this.saveSettings();
@@ -5396,7 +5408,7 @@ var CrispFileExplorerPlugin = class extends Plugin {
   }
   requireLicense(action) {
     if (!fileExplorerEntitled(this)) {
-      new Notice("\u{1F512} Crisp File Explorer \u672A\u6FC0\u6D3B\uFF0C\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u8F93\u5165\u6388\u6743\u7801");
+      new Notice(t("\u{1F512} Crisp File Explorer \u672A\u6FC0\u6D3B\uFF0C\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u8F93\u5165\u6388\u6743\u7801", "\u{1F512} Crisp File Explorer is not activated. Enter a license key in the plugin settings."));
       return void 0;
     }
     return action();
@@ -5406,12 +5418,12 @@ var CrispFileExplorerPlugin = class extends Plugin {
   async refreshLicense({ online = true, notify = false } = {}) {
     const seq = ++this.licenseCheckSeq;
     const code = normalizeLicenseCode(this.settings.licenseCode);
-    const local = code ? await verifyLicenseCode(code, LICENSE_PLUGIN_ID, true) : { valid: false, reason: "\u6388\u6743\u7801\u4E3A\u7A7A" };
+    const local = code ? await verifyLicenseCode(code, LICENSE_PLUGIN_ID, true) : { valid: false, reason: t("\u6388\u6743\u7801\u4E3A\u7A7A", "License key is empty") };
     if (this.unloading || seq !== this.licenseCheckSeq) return local;
     if (local.valid !== true) {
       applyFileExplorerEntitlement(this, false);
       this.applyLicenseState();
-      if (notify) new Notice(`\u{1F512} Crisp File Explorer \u672A\u6FC0\u6D3B\uFF08${local.reason}\uFF09\uFF0C\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u8F93\u5165\u6388\u6743\u7801`);
+      if (notify) new Notice(t(`\u{1F512} Crisp File Explorer \u672A\u6FC0\u6D3B\uFF08${local.reason}\uFF09\uFF0C\u8BF7\u5728\u63D2\u4EF6\u8BBE\u7F6E\u4E2D\u8F93\u5165\u6388\u6743\u7801`, `\u{1F512} Crisp File Explorer is not activated (${local.reason}). Enter a license key in the plugin settings.`));
       return local;
     }
     applyFileExplorerEntitlement(this, true);
@@ -5422,7 +5434,7 @@ var CrispFileExplorerPlugin = class extends Plugin {
     if (remote.valid !== true) {
       applyFileExplorerEntitlement(this, false);
       this.applyLicenseState();
-      if (notify) new Notice(`\u{1F512} Crisp File Explorer \u6388\u6743\u672A\u901A\u8FC7\uFF08${remote.reason}\uFF09`);
+      if (notify) new Notice(t(`\u{1F512} Crisp File Explorer \u6388\u6743\u672A\u901A\u8FC7\uFF08${remote.reason}\uFF09`, `\u{1F512} Crisp File Explorer license check failed (${remote.reason})`));
     }
     return remote;
   }
@@ -5606,11 +5618,11 @@ var CrispFileExplorerPlugin = class extends Plugin {
       const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
       const backupPath = normalizePath(`${this.manifest.dir}/data.json.unreadable-${stamp}`);
       await adapter.write(backupPath, await adapter.read(dataPath));
-      new Notice(`Crisp File Explorer \u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u5DF2\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E\u3002\u539F\u6587\u4EF6\u5DF2\u5907\u4EFD\u4E3A ${backupPath.split("/").pop()}`);
+      new Notice(t(`Crisp File Explorer \u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u5DF2\u6062\u590D\u9ED8\u8BA4\u8BBE\u7F6E\u3002\u539F\u6587\u4EF6\u5DF2\u5907\u4EFD\u4E3A ${backupPath.split("/").pop()}`, `Crisp File Explorer could not read its settings file and restored defaults. The original was backed up as ${backupPath.split("/").pop()}`));
     } catch (error) {
       this.dataWriteBlocked = true;
       console.error("Crisp File Explorer could not back up unreadable data.json", error);
-      new Notice("Crisp File Explorer \u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u4E5F\u65E0\u6CD5\u5907\u4EFD\u3002\u4E3A\u4FDD\u62A4\u539F\u6587\u4EF6\uFF0C\u672C\u6B21\u8FD0\u884C\u4E0D\u4F1A\u4FDD\u5B58\u8BBE\u7F6E\u548C\u6D3B\u52A8\u8BB0\u5F55\u3002", 0);
+      new Notice(t("Crisp File Explorer \u8BBE\u7F6E\u6587\u4EF6\u65E0\u6CD5\u8BFB\u53D6\uFF0C\u4E5F\u65E0\u6CD5\u5907\u4EFD\u3002\u4E3A\u4FDD\u62A4\u539F\u6587\u4EF6\uFF0C\u672C\u6B21\u8FD0\u884C\u4E0D\u4F1A\u4FDD\u5B58\u8BBE\u7F6E\u548C\u6D3B\u52A8\u8BB0\u5F55\u3002", "Crisp File Explorer could not read or back up its settings file. To protect the original, settings and activity will not be saved this session."), 0);
     }
   }
   // Obsidian's saveData() swallows write errors, so read data.json back before trusting a save.
@@ -5632,7 +5644,7 @@ var CrispFileExplorerPlugin = class extends Plugin {
         this.saveFailed = false;
       } catch (error) {
         console.error("Crisp File Explorer could not save data.json", error);
-        if (!this.saveFailed) new Notice("Crisp File Explorer\uFF1A\u8BBE\u7F6E\u6216\u6D3B\u52A8\u8BB0\u5F55\u6CA1\u6709\u5199\u5165\u78C1\u76D8\uFF0C\u4E0B\u6B21\u53D8\u5316\u65F6\u4F1A\u518D\u8BD5\u3002");
+        if (!this.saveFailed) new Notice(t("Crisp File Explorer\uFF1A\u8BBE\u7F6E\u6216\u6D3B\u52A8\u8BB0\u5F55\u6CA1\u6709\u5199\u5165\u78C1\u76D8\uFF0C\u4E0B\u6B21\u53D8\u5316\u65F6\u4F1A\u518D\u8BD5\u3002", "Crisp File Explorer: settings or activity could not be saved to disk. It will try again on the next change."));
         this.saveFailed = true;
       }
     });
@@ -5661,13 +5673,13 @@ var CrispFileExplorerPlugin = class extends Plugin {
     if (!fileExplorerEntitled(this) || !menu || typeof menu.addItem !== "function" || !file || !file.path || Array.isArray(file.children)) return;
     const pinned = normalizeActivity(this.settings && this.settings.activity).pinnedPaths.includes(file.path);
     menu.addItem((item) => {
-      item.setTitle(pinned ? "\u4ECE Crisp Rail \u53D6\u6D88\u56FA\u5B9A" : "\u56FA\u5B9A\u5230 Crisp Rail").setIcon(pinned ? "pin-off" : "pin").onClick(async () => {
+      item.setTitle(pinned ? t("\u4ECE Crisp Rail \u53D6\u6D88\u56FA\u5B9A", "Unpin from Crisp Rail") : t("\u56FA\u5B9A\u5230 Crisp Rail", "Pin to Crisp Rail")).setIcon(pinned ? "pin-off" : "pin").onClick(async () => {
         const result = await this.togglePinnedPath(file.path);
         if (!result.changed) {
-          new Notice(`Crisp Rail \u6700\u591A\u56FA\u5B9A ${SMART_MAGNET_LIMIT} \u4E2A\u6587\u4EF6`);
+          new Notice(t(`Crisp Rail \u6700\u591A\u56FA\u5B9A ${SMART_MAGNET_LIMIT} \u4E2A\u6587\u4EF6`, `Crisp Rail can pin up to ${SMART_MAGNET_LIMIT} files`));
           return;
         }
-        new Notice(result.pinned ? "\u5DF2\u56FA\u5B9A\u5230 Crisp Rail" : "\u5DF2\u4ECE Crisp Rail \u53D6\u6D88\u56FA\u5B9A");
+        new Notice(result.pinned ? t("\u5DF2\u56FA\u5B9A\u5230 Crisp Rail", "Pinned to Crisp Rail") : t("\u5DF2\u4ECE Crisp Rail \u53D6\u6D88\u56FA\u5B9A", "Unpinned from Crisp Rail"));
       });
     });
   }

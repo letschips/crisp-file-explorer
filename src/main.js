@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 import { getLocalDateKey, normalizeActivity, rankSmartMagnetPaths, pruneFileStats, rewriteActivityPaths } from "./activity.js";
 import { INTERACTION_LOCK_MS, ACTIVE_REVEAL_RETRY_DELAYS, SMART_MAGNET_LIMIT, FILE_STATS_LIMIT, TODAY_TRAIL_LIMIT, ACTIVITY_SAVE_DELAY_MS } from "./constants.js";
 import { getOwnerDocument, isConnectedToOwnerDocument } from "./dom/owner-window.js";
@@ -61,13 +62,13 @@ export default class CrispFileExplorerPlugin extends Plugin {
 
     this.addCommand({
       id: "toggle-dual-pane",
-      name: "切换轻量双栏浏览",
+      name: t("切换轻量双栏浏览", "Toggle dual-pane browsing"),
       callback: () => this.requireLicense(() => this.setDualPaneEnabled(!this.settings.dualPaneEnabled)),
     });
 
     this.addCommand({
       id: "toggle-folder-marks",
-      name: "切换文件夹刻度",
+      name: t("切换文件夹刻度", "Toggle folder marks"),
       callback: () => this.requireLicense(async () => {
         this.settings.includeFolders = !this.settings.includeFolders;
         await this.saveSettings();
@@ -77,7 +78,7 @@ export default class CrispFileExplorerPlugin extends Plugin {
 
     this.addCommand({
       id: "toggle-tick-sound",
-      name: "切换拖动音效",
+      name: t("切换拖动音效", "Toggle drag sound"),
       callback: () => this.requireLicense(async () => {
         this.settings.soundEnabled = !this.settings.soundEnabled;
         await this.saveSettings();
@@ -88,7 +89,7 @@ export default class CrispFileExplorerPlugin extends Plugin {
 
   requireLicense(action) {
     if (!fileExplorerEntitled(this)) {
-      new Notice("🔒 Crisp File Explorer 未激活，请在插件设置中输入授权码");
+      new Notice(t("🔒 Crisp File Explorer 未激活，请在插件设置中输入授权码", "🔒 Crisp File Explorer is not activated. Enter a license key in the plugin settings."));
       return undefined;
     }
     return action();
@@ -101,12 +102,12 @@ export default class CrispFileExplorerPlugin extends Plugin {
     const code = normalizeLicenseCode(this.settings.licenseCode);
     const local = code
       ? await verifyLicenseCode(code, LICENSE_PLUGIN_ID, true)
-      : { valid: false, reason: "授权码为空" };
+      : { valid: false, reason: t("授权码为空", "License key is empty") };
     if (this.unloading || seq !== this.licenseCheckSeq) return local;
     if (local.valid !== true) {
       applyFileExplorerEntitlement(this, false);
       this.applyLicenseState();
-      if (notify) new Notice(`🔒 Crisp File Explorer 未激活（${local.reason}），请在插件设置中输入授权码`);
+      if (notify) new Notice(t(`🔒 Crisp File Explorer 未激活（${local.reason}），请在插件设置中输入授权码`, `🔒 Crisp File Explorer is not activated (${local.reason}). Enter a license key in the plugin settings.`));
       return local;
     }
     applyFileExplorerEntitlement(this, true);
@@ -118,7 +119,7 @@ export default class CrispFileExplorerPlugin extends Plugin {
     if (remote.valid !== true) {
       applyFileExplorerEntitlement(this, false);
       this.applyLicenseState();
-      if (notify) new Notice(`🔒 Crisp File Explorer 授权未通过（${remote.reason}）`);
+      if (notify) new Notice(t(`🔒 Crisp File Explorer 授权未通过（${remote.reason}）`, `🔒 Crisp File Explorer license check failed (${remote.reason})`));
     }
     return remote;
   }
@@ -321,12 +322,12 @@ export default class CrispFileExplorerPlugin extends Plugin {
       const stamp = new Date().toISOString().replace(/[:.]/g, "-");
       const backupPath = normalizePath(`${this.manifest.dir}/data.json.unreadable-${stamp}`);
       await adapter.write(backupPath, await adapter.read(dataPath));
-      new Notice(`Crisp File Explorer 设置文件无法读取，已恢复默认设置。原文件已备份为 ${backupPath.split("/").pop()}`);
+      new Notice(t(`Crisp File Explorer 设置文件无法读取，已恢复默认设置。原文件已备份为 ${backupPath.split("/").pop()}`, `Crisp File Explorer could not read its settings file and restored defaults. The original was backed up as ${backupPath.split("/").pop()}`));
     } catch (error) {
       // Without a copy, saving would replace the only remaining version of the file.
       this.dataWriteBlocked = true;
       console.error("Crisp File Explorer could not back up unreadable data.json", error);
-      new Notice("Crisp File Explorer 设置文件无法读取，也无法备份。为保护原文件，本次运行不会保存设置和活动记录。", 0);
+      new Notice(t("Crisp File Explorer 设置文件无法读取，也无法备份。为保护原文件，本次运行不会保存设置和活动记录。", "Crisp File Explorer could not read or back up its settings file. To protect the original, settings and activity will not be saved this session."), 0);
     }
   }
 
@@ -349,7 +350,7 @@ export default class CrispFileExplorerPlugin extends Plugin {
         this.saveFailed = false;
       } catch (error) {
         console.error("Crisp File Explorer could not save data.json", error);
-        if (!this.saveFailed) new Notice("Crisp File Explorer：设置或活动记录没有写入磁盘，下次变化时会再试。");
+        if (!this.saveFailed) new Notice(t("Crisp File Explorer：设置或活动记录没有写入磁盘，下次变化时会再试。", "Crisp File Explorer: settings or activity could not be saved to disk. It will try again on the next change."));
         this.saveFailed = true;
       }
     });
@@ -382,15 +383,15 @@ export default class CrispFileExplorerPlugin extends Plugin {
     const pinned = normalizeActivity(this.settings && this.settings.activity).pinnedPaths.includes(file.path);
     menu.addItem((item) => {
       item
-        .setTitle(pinned ? "从 Crisp Rail 取消固定" : "固定到 Crisp Rail")
+        .setTitle(pinned ? t("从 Crisp Rail 取消固定", "Unpin from Crisp Rail") : t("固定到 Crisp Rail", "Pin to Crisp Rail"))
         .setIcon(pinned ? "pin-off" : "pin")
         .onClick(async () => {
           const result = await this.togglePinnedPath(file.path);
           if (!result.changed) {
-            new Notice(`Crisp Rail 最多固定 ${SMART_MAGNET_LIMIT} 个文件`);
+            new Notice(t(`Crisp Rail 最多固定 ${SMART_MAGNET_LIMIT} 个文件`, `Crisp Rail can pin up to ${SMART_MAGNET_LIMIT} files`));
             return;
           }
-          new Notice(result.pinned ? "已固定到 Crisp Rail" : "已从 Crisp Rail 取消固定");
+          new Notice(result.pinned ? t("已固定到 Crisp Rail", "Pinned to Crisp Rail") : t("已从 Crisp Rail 取消固定", "Unpinned from Crisp Rail"));
         });
     });
   }

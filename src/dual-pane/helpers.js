@@ -1,3 +1,4 @@
+import { t } from "../i18n.js";
 import { Setting, Modal, addIcon } from "../obsidian.js";
 
 // Lightweight folder navigation. The native virtual tree stays mounted and untouched.
@@ -74,7 +75,7 @@ export function crispCollectEntries(folder, sort, descendants) {
 export function crispNewEntryPath(folderPath, name, note) {
   let base = String(name || "").trim();
   if (!base || base === "." || base === ".." || /[\\/:*?"<>|\x00-\x1f]/.test(base) || /[. ]$/.test(base)) {
-    throw new Error("请输入有效名称，不要包含斜杠或特殊路径字符");
+    throw new Error(t("请输入有效名称，不要包含斜杠或特殊路径字符", "Enter a valid name without slashes or special path characters"));
   }
   if (note && !/\.md$/i.test(base)) base += ".md";
   return folderPath ? `${folderPath}/${base}` : base;
@@ -94,10 +95,10 @@ export function crispPaneLayout(mode, width, previous) {
 }
 
 export function crispMoveDestination(file, folder, vault) {
-  if (!file || Array.isArray(file.children) || !Array.isArray(folder?.children)) throw new Error("请将单个文件拖到目标文件夹");
+  if (!file || Array.isArray(file.children) || !Array.isArray(folder?.children)) throw new Error(t("请将单个文件拖到目标文件夹", "Drag a single file onto the target folder"));
   const target = folder.path ? `${folder.path}/${file.name}` : file.name;
   if (target === file.path) return null;
-  if (vault.getAbstractFileByPath(target)) throw new Error("目标目录已有同名文件，未进行移动");
+  if (vault.getAbstractFileByPath(target)) throw new Error(t("目标目录已有同名文件，未进行移动", "A file with this name already exists in the target folder. Nothing was moved."));
   return target;
 }
 
@@ -105,9 +106,9 @@ export function crispNameDialog(app, title, submit) {
   const modal = new (class extends Modal {
     onOpen() {
       this.setTitle(title);
-      const input = this.contentEl.createEl("input", { type: "text", placeholder: "名称" });
+      const input = this.contentEl.createEl("input", { type: "text", placeholder: t("名称", "Name") });
       input.className = "crisp-fe-name-input";
-      input.setAttribute("aria-label", "名称");
+      input.setAttribute("aria-label", t("名称", "Name"));
       const error = this.contentEl.createDiv({ cls: "crisp-fe-name-error" });
       error.setAttribute("role", "alert");
       let busy = false;
@@ -115,11 +116,11 @@ export function crispNameDialog(app, title, submit) {
         if (busy) return;
         busy = true;
         try { await submit(input.value); this.close(); }
-        catch (e) { error.textContent = e.message || "操作失败，请重试"; }
+        catch (e) { error.textContent = e.message || t("操作失败，请重试", "Something went wrong. Try again."); }
         finally { busy = false; }
       };
-      new Setting(this.contentEl).addButton(button => button.setButtonText("取消").onClick(() => this.close()))
-        .addButton(button => button.setButtonText("创建").setCta().onClick(save));
+      new Setting(this.contentEl).addButton(button => button.setButtonText(t("取消", "Cancel")).onClick(() => this.close()))
+        .addButton(button => button.setButtonText(t("创建", "Create")).setCta().onClick(save));
       input.addEventListener("keydown", event => { if (event.key === "Enter" && !event.isComposing) { event.preventDefault(); save(); } });
       input.focus();
     }

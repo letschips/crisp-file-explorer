@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 import { requestUrl } from "./obsidian.js";
 
 const CRISP_PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
@@ -63,7 +64,7 @@ async function importEd25519PublicKey(pem) {
     .replace("-----END PUBLIC KEY-----", "")
     .replace(/\s/g, "");
   const der = base64UrlToUint8Array(pemContents);
-  if (!SUBTLE) throw new Error("WebCrypto 在当前运行环境不可用");
+  if (!SUBTLE) throw new Error(t("WebCrypto 在当前运行环境不可用", "WebCrypto is unavailable in this environment"));
   return await SUBTLE.importKey(
     "spki",
     der.buffer,
@@ -129,22 +130,22 @@ export function verifyLicenseCode(licenseCode, targetPluginId = "crisp-file-expl
 
 async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-file-explorer", skipOnline = false) {
   const trimmed = normalizeLicenseCode(licenseCode);
-  if (!trimmed) return { valid: false, reason: "授权码为空" };
+  if (!trimmed) return { valid: false, reason: t("授权码为空", "License key is empty") };
   const parts = trimmed.split(".");
-  if (parts.length !== 2) return { valid: false, reason: "授权码格式无效" };
+  if (parts.length !== 2) return { valid: false, reason: t("授权码格式无效", "Invalid license key format") };
   const [payloadBase64, signatureBase64] = parts;
   try {
     const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadBase64));
     const payload = JSON.parse(payloadJson);
-    if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) return { valid: false, reason: "授权码不属于 Crisp 系列插件" };
+    if (!CRISP_LICENSE_PRODUCTS.includes(payload.product)) return { valid: false, reason: t("授权码不属于 Crisp 系列插件", "This license key is not for a Crisp plugin") };
     const features = Array.isArray(payload.features) ? payload.features : [];
     if (!features.includes("all") && !features.includes(targetPluginId)) {
-      return { valid: false, reason: `该授权码未包含 ${targetPluginId} 权限` };
+      return { valid: false, reason: t(`该授权码未包含 ${targetPluginId} 权限`, `This license key does not include ${targetPluginId}`) };
     }
     if (payload.expiresAt && new Date(payload.expiresAt).getTime() < Date.now()) {
-      return { valid: false, reason: `授权已于 ${payload.expiresAt.split("T")[0]} 到期` };
+      return { valid: false, reason: t(`授权已于 ${payload.expiresAt.split("T")[0]} 到期`, `License expired on ${payload.expiresAt.split("T")[0]}`) };
     }
-    if (!SUBTLE || !(await subtleTrusted())) return { valid: false, reason: "WebCrypto 在当前运行环境不可用" };
+    if (!SUBTLE || !(await subtleTrusted())) return { valid: false, reason: t("WebCrypto 在当前运行环境不可用", "WebCrypto is unavailable in this environment") };
     const publicKey = await importEd25519PublicKey(CRISP_PUBLIC_KEY_PEM);
     const isValid = await SUBTLE.verify(
       "Ed25519",
@@ -152,7 +153,7 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
       base64UrlToUint8Array(signatureBase64),
       new TextEncoder().encode(payloadBase64)
     );
-    if (isValid !== true) return { valid: false, reason: "授权签名无效" };
+    if (isValid !== true) return { valid: false, reason: t("授权签名无效", "Invalid license signature") };
     if (skipOnline) return { valid: true, payload };
 
     try {
@@ -190,7 +191,7 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
       if (isAuthDenial) {
         return {
           valid: false,
-          reason: cloudResult?.reason || "授权已被服务端拒绝或设备数已达上限"
+          reason: cloudResult?.reason || t("授权已被服务端拒绝或设备数已达上限", "License rejected by the server or device limit reached")
         };
       }
 
@@ -207,7 +208,7 @@ async function verifyLicenseCodeUncached(licenseCode, targetPluginId = "crisp-fi
 
     return { valid: true, payload };
   } catch (e) {
-    return { valid: false, reason: `解析授权码失败: ${e.message}` };
+    return { valid: false, reason: t(`解析授权码失败: ${e.message}`, `Failed to parse license key: ${e.message}`) };
   }
 }
 
@@ -295,15 +296,15 @@ export async function adoptSiblingLicense({ app, targetPluginId = LICENSE_PLUGIN
   return null;
 }
 
-export const UNLICENSED_STATUS = "❌ 未激活（Crisp File Explorer 需激活后使用，请输入授权码）";
+export const UNLICENSED_STATUS = t("❌ 未激活（Crisp File Explorer 需激活后使用，请输入授权码）", "❌ Not activated (enter a license key to use Crisp File Explorer)");
 
 export function describeLicenseStatus(result) {
   if (!result || !result.valid || !result.payload) {
-    return `❌ 未激活（${(result && result.reason) || "授权码无效"}）`;
+    return `❌ ${t("未激活", "Not activated")}${t("（", " (")}${(result && result.reason) || t("授权码无效", "Invalid license key")}${t("）", ")")}`;
   }
   const { userName, expiresAt } = result.payload;
   const details = [];
-  if (userName) details.push(`授权给: ${userName}`);
-  details.push(`到期时间: ${typeof expiresAt === "string" && expiresAt ? expiresAt.split("T")[0] : "长期有效"}`);
-  return `✅ 已激活（${details.join("，")}）`;
+  if (userName) details.push(t(`授权给: ${userName}`, `Licensed to: ${userName}`));
+  details.push(t(`到期时间: ${typeof expiresAt === "string" && expiresAt ? expiresAt.split("T")[0] : "长期有效"}`, `Expires: ${typeof expiresAt === "string" && expiresAt ? expiresAt.split("T")[0] : "no expiry"}`));
+  return `✅ ${t("已激活", "Activated")}${t("（", " (")}${details.join(t("，", ", "))}${t("）", ")")}`;
 }

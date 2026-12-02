@@ -1,3 +1,4 @@
+import { t } from "../i18n.js";
 import { getOwnerDocument, getOwnerWindow } from "../dom/owner-window.js";
 import { crispFolderPath, crispRewritePath, crispDirectoryEntries, DUAL_PANE_ICON_ID, SINGLE_PANE_ICON_ID, crispRegisterIcons, crispPaneRatio, crispPaneFolderWidth, crispPaneFolderHeight, crispCollectEntries, crispNewEntryPath, crispListWindow, crispPaneLayout, crispMoveDestination, crispNameDialog } from "./helpers.js";
 import { Notice, Menu, Scope, setIcon } from "../obsidian.js";
@@ -59,7 +60,7 @@ export class CrispFolderBrowser {
     // Baseline's collapsed dot toolbar into vertical bars.
     this.toggle = this.element("div", "clickable-icon nav-action-button crisp-fe-browser-toggle", nativeTools || this.root);
     this.toggle.setAttribute("role", "button");
-    this.toggle.setAttribute("aria-label", "切换到双栏浏览");
+    this.toggle.setAttribute("aria-label", t("切换到双栏浏览", "Switch to dual-pane browsing"));
     this.toggle.tabIndex = 0;
     crispRegisterIcons();
     setIcon(this.toggle, DUAL_PANE_ICON_ID);
@@ -71,18 +72,18 @@ export class CrispFolderBrowser {
       this.plugin.setDualPaneEnabled(true);
     });
     this.shell = this.element("section", "crisp-fe-browser", this.root);
-    this.shell.setAttribute("aria-label", "双栏文件浏览器");
+    this.shell.setAttribute("aria-label", t("双栏文件浏览器", "Dual-pane file browser"));
     this.shell.hidden = true;
     const left = this.element("section", "crisp-fe-browser-navigation", this.shell);
     const leftHeader = this.element("header", "crisp-fe-browser-header", left);
-    this.iconButton(leftHeader, SINGLE_PANE_ICON_ID, "切回单栏文件树", () => this.plugin.setDualPaneEnabled(false));
-    this.element("span", "crisp-fe-browser-heading", leftHeader, "文件夹");
-    this.iconButton(leftHeader, "house", "仓库根目录", () => this.selectFolder("", true));
-    this.iconButton(leftHeader, "folder-plus", "在当前目录新建文件夹", () => this.createEntry(false));
-    this.foldAllButton = this.iconButton(leftHeader, "chevrons-up-down", "展开所有文件夹", () => this.toggleAllFolders());
+    this.iconButton(leftHeader, SINGLE_PANE_ICON_ID, t("切回单栏文件树", "Back to single-pane file tree"), () => this.plugin.setDualPaneEnabled(false));
+    this.element("span", "crisp-fe-browser-heading", leftHeader, t("文件夹", "Folders"));
+    this.iconButton(leftHeader, "house", t("仓库根目录", "Vault root"), () => this.selectFolder("", true));
+    this.iconButton(leftHeader, "folder-plus", t("在当前目录新建文件夹", "New folder in current folder"), () => this.createEntry(false));
+    this.foldAllButton = this.iconButton(leftHeader, "chevrons-up-down", t("展开所有文件夹", "Expand all folders"), () => this.toggleAllFolders());
     this.tree = this.element("div", "nav-files-container crisp-fe-folder-tree", left);
     this.tree.setAttribute("role", "tree");
-    this.tree.setAttribute("aria-label", "文件夹导航");
+    this.tree.setAttribute("aria-label", t("文件夹导航", "Folder navigation"));
     this.tree.tabIndex = 0;
     this.treeContent = this.element("div", "crisp-fe-folder-tree-content", this.tree);
     this.tree.crispFolderBrowser = this;
@@ -92,7 +93,7 @@ export class CrispFolderBrowser {
     this.separator.tabIndex = 0;
     this.separator.setAttribute("role", "separator");
     this.separator.setAttribute("aria-orientation", "vertical");
-    this.separator.setAttribute("aria-label", "调整两栏宽度");
+    this.separator.setAttribute("aria-label", t("调整两栏宽度", "Resize panes"));
     this.separator.setAttribute("aria-valuemin", "100");
     this.separator.setAttribute("aria-valuemax", "500");
     this.listen(this.separator, "pointerdown", e => this.startResize(e));
@@ -110,14 +111,14 @@ export class CrispFolderBrowser {
 
     const right = this.element("section", "crisp-fe-browser-directory", this.shell);
     const rightHeader = this.element("header", "crisp-fe-browser-header", right);
-    this.back = this.iconButton(rightHeader, "chevron-left", "返回上一级文件夹", () => this.selectFolder(crispFolderPath(this.selectedPath), true));
+    this.back = this.iconButton(rightHeader, "chevron-left", t("返回上一级文件夹", "Go to parent folder"), () => this.selectFolder(crispFolderPath(this.selectedPath), true));
     this.heading = this.element("span", "crisp-fe-browser-heading", rightHeader);
-    this.locateButton = this.iconButton(rightHeader, "crosshair", "定位当前文件", () => this.revealActive(true));
-    this.iconButton(rightHeader, "file-plus", "在当前目录新建笔记", () => this.createEntry(true));
-    this.sortButton = this.iconButton(rightHeader, "more-horizontal", "浏览选项", e => this.showSortMenu(e));
+    this.locateButton = this.iconButton(rightHeader, "crosshair", t("定位当前文件", "Reveal current file"), () => this.revealActive(true));
+    this.iconButton(rightHeader, "file-plus", t("在当前目录新建笔记", "New note in current folder"), () => this.createEntry(true));
+    this.sortButton = this.iconButton(rightHeader, "more-horizontal", t("浏览选项", "Browsing options"), e => this.showSortMenu(e));
     this.list = this.element("div", "crisp-fe-browser-list", right);
     this.list.setAttribute("role", "list");
-    this.list.setAttribute("aria-label", "当前文件夹内容");
+    this.list.setAttribute("aria-label", t("当前文件夹内容", "Current folder contents"));
     this.list.tabIndex = 0;
     this.viewport = this.element("div", "crisp-fe-browser-viewport", this.list);
     this.listen(this.list, "scroll", () => this.renderListWindow(), { passive: true });
@@ -125,7 +126,7 @@ export class CrispFolderBrowser {
       const path = event.target.closest("[data-entry-path]")?.dataset.entryPath;
       if (path) this.focusedEntryPath = path;
     });
-    this.empty = this.element("div", "crisp-fe-browser-empty", right, "这个文件夹是空的");
+    this.empty = this.element("div", "crisp-fe-browser-empty", right, t("这个文件夹是空的", "This folder is empty"));
     this.empty.hidden = true;
     this.listen(this.treeContent, "click", e => this.handleTreeClick(e));
     this.listen(this.tree, "keydown", e => this.handleTreeKey(e));
@@ -175,7 +176,7 @@ export class CrispFolderBrowser {
   runAction(action) {
     return Promise.resolve().then(action).catch(error => {
       console.error("Crisp File Explorer action failed", error);
-      new Notice(error.message || "操作失败，请重试");
+      new Notice(error.message || t("操作失败，请重试", "Something went wrong. Try again."));
     });
   }
 
@@ -187,13 +188,13 @@ export class CrispFolderBrowser {
 
   createEntry(note, folderPath = this.selectedPath) {
     this.nameModal?.close();
-    this.nameModal = crispNameDialog(this.plugin.app, note ? "新建笔记" : "新建文件夹", async name => {
-      if (this.destroyed) throw new Error("浏览器已关闭，请重新操作");
+    this.nameModal = crispNameDialog(this.plugin.app, note ? t("新建笔记", "New note") : t("新建文件夹", "New folder"), async name => {
+      if (this.destroyed) throw new Error(t("浏览器已关闭，请重新操作", "The browser was closed. Try again."));
       const parent = this.folder(folderPath);
-      if (!parent) throw new Error("目标目录已不存在");
+      if (!parent) throw new Error(t("目标目录已不存在", "The target folder no longer exists"));
       const path = crispNewEntryPath(parent.path, name, note);
       const vault = this.plugin.app.vault;
-      if (vault.getAbstractFileByPath(path)) throw new Error("已有同名项目，请换一个名称");
+      if (vault.getAbstractFileByPath(path)) throw new Error(t("已有同名项目，请换一个名称", "An item with this name already exists. Choose another name."));
       if (note) {
         const file = await vault.create(path, "");
         this.dirty = true;
@@ -217,16 +218,16 @@ export class CrispFolderBrowser {
     const isFolder = Array.isArray(file.children);
     const add = (title, icon, action) => menu.addItem(item => item.setTitle(title).setIcon(icon).onClick(() => this.runAction(action)));
     if (isFolder) {
-      add("新建笔记", "file-plus", () => this.createEntry(true, file.path));
-      add("新建文件夹", "folder-plus", () => this.createEntry(false, file.path));
+      add(t("新建笔记", "New note"), "file-plus", () => this.createEntry(true, file.path));
+      add(t("新建文件夹", "New folder"), "folder-plus", () => this.createEntry(false, file.path));
     } else {
-      add("打开", "file-text", () => this.openEntry(file.path));
-      add("在新标签页打开", "file-plus", () => this.openEntry(file.path, { ctrlKey: true }));
+      add(t("打开", "Open"), "file-text", () => this.openEntry(file.path));
+      add(t("在新标签页打开", "Open in new tab"), "file-plus", () => this.openEntry(file.path, { ctrlKey: true }));
     }
     if (file.path) {
       menu.addSeparator();
-      add("重命名", "pencil", () => this.plugin.app.fileManager.promptForFileRename(file));
-      add("删除…", "trash-2", () => this.plugin.app.fileManager.promptForDeletion(file));
+      add(t("重命名", "Rename"), "pencil", () => this.plugin.app.fileManager.promptForFileRename(file));
+      add(t("删除…", "Delete…"), "trash-2", () => this.plugin.app.fileManager.promptForDeletion(file));
     }
     menu.addSeparator();
     // Core file actions above are explicit; this hook adds host/plugin extensions.
@@ -327,7 +328,7 @@ export class CrispFolderBrowser {
     this.layout = layout;
     this.shell.classList.toggle("is-vertical", layout === "vertical");
     this.separator.setAttribute("aria-orientation", layout === "vertical" ? "horizontal" : "vertical");
-    this.separator.setAttribute("aria-label", layout === "vertical" ? "调整两栏高度" : "调整两栏宽度");
+    this.separator.setAttribute("aria-label", layout === "vertical" ? t("调整两栏高度", "Resize panes") : t("调整两栏宽度", "Resize panes"));
     this.separator.setAttribute("aria-valuemin", layout === "vertical" ? "90" : "100");
     this.separator.setAttribute("aria-valuemax", layout === "vertical" ? "450" : "500");
     this.separator.setAttribute("aria-valuenow", String(layout === "vertical" ? (this.folderHeight || 200) : (this.folderWidth || 200)));
@@ -551,7 +552,7 @@ export class CrispFolderBrowser {
     const folders = this.expandableFolders();
     const allExpanded = folders.length > 0 && folders.every(path => this.expanded.has(path));
     if (this.foldAllButton) {
-      const label = allExpanded ? "收起所有文件夹" : "展开所有文件夹";
+      const label = allExpanded ? t("收起所有文件夹", "Collapse all folders") : t("展开所有文件夹", "Expand all folders");
       this.foldAllButton.setAttribute("aria-label", label);
       this.foldAllButton.title = label;
       this.foldAllButton.disabled = folders.length === 0;
@@ -641,8 +642,8 @@ export class CrispFolderBrowser {
     if (!this.entries.some(file => file.path === this.focusedEntryPath)) this.focusedEntryPath = null;
     this.rowHeight = this.descendants ? 52 : 38;
     this.shell.classList.toggle("is-flat-view", Boolean(this.descendants));
-    this.list.setAttribute("aria-label", this.descendants ? "包含子文件夹的笔记" : "当前文件夹内容");
-    this.empty.textContent = this.descendants ? "当前目录及子目录中没有笔记" : "这个文件夹是空的";
+    this.list.setAttribute("aria-label", this.descendants ? t("包含子文件夹的笔记", "Notes including subfolders") : t("当前文件夹内容", "Current folder contents"));
+    this.empty.textContent = this.descendants ? t("当前目录及子目录中没有笔记", "No notes in this folder or its subfolders") : t("这个文件夹是空的", "This folder is empty");
     this.empty.hidden = this.entries.length > 0;
     this.windowKey = "";
     this.renderListWindow();
@@ -687,7 +688,7 @@ export class CrispFolderBrowser {
       if (this.descendants) {
         const parent = crispFolderPath(file.path);
         const relative = this.selectedPath && parent.startsWith(`${this.selectedPath}/`) ? parent.slice(this.selectedPath.length + 1) : parent;
-        this.element("span", "crisp-fe-browser-path", label, parent === this.selectedPath ? "当前目录" : relative || "仓库根目录");
+        this.element("span", "crisp-fe-browser-path", label, parent === this.selectedPath ? t("当前目录", "Current folder") : relative || t("仓库根目录", "Vault root"));
       }
       if (isFolder) setIcon(this.element("span", "crisp-fe-browser-entry-chevron", row), "chevron-right");
       row.classList.toggle("is-active", file.path === activePath);
@@ -724,14 +725,14 @@ export class CrispFolderBrowser {
       const newTab = Boolean(event.metaKey || event.ctrlKey);
       this.plugin.app.workspace.getLeaf(newTab ? "tab" : false).openFile(file).catch(error => {
         console.error("Crisp File Explorer could not open file", error);
-        new Notice("文件打开失败，请重试");
+        new Notice(t("文件打开失败，请重试", "Could not open the file. Try again."));
       });
     }
   }
 
   showSortMenu(event) {
     const menu = new Menu();
-    for (const [value, title] of [["name", "按名称排序"], ["modified", "最近修改优先"]]) {
+    for (const [value, title] of [["name", t("按名称排序", "Sort by name")], ["modified", t("最近修改优先", "Recently modified first")]]) {
       menu.addItem(item => item.setTitle(title).setChecked(this.sort === value).onClick(() => {
         this.sort = value;
         this.plugin.settings.dualPaneSort = value;
@@ -740,10 +741,10 @@ export class CrispFolderBrowser {
       }));
     }
     menu.addSeparator();
-    menu.addItem(item => item.setTitle("包含子文件夹笔记").setIcon("layers").setChecked(this.descendants).onClick(() => this.setDescendants(!this.descendants)));
-    menu.addItem(item => item.setTitle("自动跟随当前文件").setIcon("crosshair").setChecked(normalizeFollowActiveFile(this.plugin.settings.followActiveFile) !== "off").onClick(() => this.toggleFollowActive()));
+    menu.addItem(item => item.setTitle(t("包含子文件夹笔记", "Include subfolder notes")).setIcon("layers").setChecked(this.descendants).onClick(() => this.setDescendants(!this.descendants)));
+    menu.addItem(item => item.setTitle(t("自动跟随当前文件", "Follow current file")).setIcon("crosshair").setChecked(normalizeFollowActiveFile(this.plugin.settings.followActiveFile) !== "off").onClick(() => this.toggleFollowActive()));
     menu.addSeparator();
-    for (const [mode, title] of [["auto", "自动布局"], ["horizontal", "左右分栏"], ["vertical", "上下分栏"]]) {
+    for (const [mode, title] of [["auto", t("自动布局", "Auto layout")], ["horizontal", t("左右分栏", "Side by side")], ["vertical", t("上下分栏", "Stacked")]]) {
       menu.addItem(item => item.setTitle(title).setChecked((this.plugin.settings.dualPaneLayout || "auto") === mode).onClick(() => {
         this.plugin.settings.dualPaneLayout = mode;
         this.plugin.saveSettings();

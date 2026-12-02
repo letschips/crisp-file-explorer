@@ -1,3 +1,4 @@
+import { t } from "../i18n.js";
 import { isConnectedToOwnerDocument } from "../dom/owner-window.js";
 import { Notice, setIcon, normalizePath } from "../obsidian.js";
 import { FLEXPLORER_PLUGIN_ID, ORDER_SAVE_DELAY_MS, crispOrderParent, crispOrderName, crispOrderMatches, crispOwnList, crispCopyFolders, normalizeExplorerOrder, crispOrderFolderItems, crispReorderNames, crispRenameInOrder, crispDeleteFromOrder, crispImportFlexplorer, crispDropZone, crispAvailableTarget } from "./helpers.js";
@@ -110,7 +111,7 @@ export class CrispExplorerOrder {
     } catch (error) {
       // A file iCloud has not finished syncing reads as broken; try again next time.
       console.debug("Crisp File Explorer could not read Flexplorer data", error);
-      if (!auto) new Notice("没能读取 Flexplorer 的数据，未导入");
+      if (!auto) new Notice(t("没能读取 Flexplorer 的数据，未导入", "Could not read Flexplorer data. Nothing was imported."));
       return false;
     }
     if (this.destroyed) return false;
@@ -122,9 +123,9 @@ export class CrispExplorerOrder {
       const folders = Object.fromEntries(Object.entries(imported.folders).filter(([path]) => exists(path)));
       const pinned = imported.pinned.filter(exists);
       this.order = normalizeExplorerOrder({ ...current, folders, pinned, newItems: imported.newItems, flexplorerImported: true });
-      new Notice(`已从 Flexplorer 导入 ${Object.keys(folders).length} 个文件夹的顺序${pinned.length ? `和 ${pinned.length} 个置顶` : ""}`);
+      new Notice(t(`已从 Flexplorer 导入 ${Object.keys(folders).length} 个文件夹的顺序${pinned.length ? `和 ${pinned.length} 个置顶` : ""}`, `Imported order for ${Object.keys(folders).length} folder(s) from Flexplorer${pinned.length ? ` and ${pinned.length} pin(s)` : ""}`));
     } else {
-      if (!auto && !imported) new Notice("没有找到 Flexplorer 的排序数据");
+      if (!auto && !imported) new Notice(t("没有找到 Flexplorer 的排序数据", "No Flexplorer order data found"));
       this.order = normalizeExplorerOrder({ ...current, flexplorerImported: true });
     }
     await this.plugin.saveSettings();
@@ -189,13 +190,13 @@ export class CrispExplorerOrder {
     if (file.path !== "/") {
       const pinned = this.order.pinned.includes(file.path);
       menu.addItem((item) => item
-        .setTitle(pinned ? "取消文件列表置顶" : "在文件列表置顶")
+        .setTitle(pinned ? t("取消文件列表置顶", "Unpin from file list") : t("在文件列表置顶", "Pin to top of file list"))
         .setIcon(pinned ? "arrow-down-from-line" : "arrow-up-to-line")
         .onClick(() => this.setPinned(file.path, !pinned)));
     }
     if (Array.isArray(file.children) && crispOwnList(this.order.folders, file.path)) {
       menu.addItem((item) => item
-        .setTitle("恢复文件夹默认顺序")
+        .setTitle(t("恢复文件夹默认顺序", "Reset folder order"))
         .setIcon("arrow-down-up")
         .onClick(() => this.resetFolder(file.path)));
     }
@@ -233,7 +234,7 @@ export class CrispExplorerOrder {
         if (!self || self.querySelector(":scope > .crisp-fe-order-pin")) continue;
         const mark = self.ownerDocument.createElement("span");
         mark.className = "crisp-fe-order-pin";
-        mark.setAttribute("aria-label", "已置顶");
+        mark.setAttribute("aria-label", t("已置顶", "Pinned"));
         setIcon(mark, "pin");
         self.appendChild(mark);
       }
@@ -376,7 +377,7 @@ export class CrispExplorerOrder {
     if (target.blocked) return;
     this.commitDrop(target).catch((error) => {
       console.error("Crisp File Explorer could not reorder", error);
-      new Notice("Crisp File Explorer：顺序没有调整成功，请重试");
+      new Notice(t("Crisp File Explorer：顺序没有调整成功，请重试", "Crisp File Explorer: could not reorder. Try again."));
     });
   }
 
@@ -453,7 +454,7 @@ export class CrispExplorerOrder {
       this.requestSort();
       await this.plugin.saveSettings();
     }
-    if (failed) new Notice(`Crisp File Explorer：${landed.length} 个已移到位，${failed} 个没有移动，原位置和顺序保持不变`);
+    if (failed) new Notice(t(`Crisp File Explorer：${landed.length} 个已移到位，${failed} 个没有移动，原位置和顺序保持不变`, `Crisp File Explorer: ${landed.length} moved, ${failed} not moved. Their original positions and order are unchanged.`));
   }
 
   destroy() {
