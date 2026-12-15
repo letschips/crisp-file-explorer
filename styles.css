@@ -350,6 +350,8 @@ body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character6"],
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character7"],
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character8"],
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character9"],
+body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="christmasreindeer"],
+body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="christmastree"],
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character10"] {
   left: var(--crisp-fe-rail-x);
   width: 22px;
@@ -393,6 +395,8 @@ body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character7"].is-d
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character8"].is-dragging,
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character9"].is-dragging,
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="character10"].is-dragging,
+body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="christmasreindeer"].is-dragging,
+body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="christmastree"].is-dragging,
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="soccer"].is-dragging,
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="basketball"].is-dragging,
 body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="tennis"].is-dragging,
