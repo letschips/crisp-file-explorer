@@ -507,18 +507,15 @@ body.crisp-file-explorer-enabled
   :is(.nav-file-title, .nav-folder-title).crisp-fe-item.crisp-fe-active
   :is(.nav-file-title-content, .nav-folder-title-content) {
   position: relative;
-  display: inline-flex;
   flex: 0 1 auto;
   width: fit-content;
-  max-width: 100%;
+  /* The rail slides this row toward the pane edge; keep the label inside. */
+  max-width: calc(100% - 16px);
   min-width: 0;
   padding: 0 !important;
   border-radius: 4px !important;
   background-color: var(--crisp-fe-active-bg) !important;
   box-shadow: 0 0 0 5px var(--crisp-fe-active-bg) !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 body.crisp-file-explorer-enabled
