@@ -705,6 +705,7 @@ body.crisp-file-explorer-enabled .crisp-fe-browser-entry {
 body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explorer"] .nav-files-container.crisp-fe-folder-tree .crisp-fe-folder-row {
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 5px;
   width: 100%;
   min-width: 0;
@@ -717,12 +718,17 @@ body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explore
   text-align: left;
   background: transparent;
 }
+/* The rail slides the active row 34px; end its name before the pane edge. */
+body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explorer"] .nav-files-container.crisp-fe-folder-tree .crisp-fe-folder-row.crisp-fe-active {
+  padding-right: 32px !important;
+}
+/* Rows have a fixed height (virtual list): keep one line even when the theme wraps names. */
 body.crisp-file-explorer-enabled .crisp-fe-browser-name {
   display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: nowrap !important;
   line-height: 1.4;
 }
 body.crisp-file-explorer-enabled .crisp-fe-browser-entry .crisp-fe-browser-name { flex: 1; }
@@ -740,7 +746,7 @@ body.crisp-file-explorer-enabled :is(.crisp-fe-folder-chevron, .crisp-fe-browser
   color: var(--text-faint);
 }
 body.crisp-file-explorer-enabled .crisp-fe-folder-chevron { height: 100%; }
-body.crisp-file-explorer-enabled .crisp-fe-folder-chevron.is-empty { visibility: hidden; }
+body.crisp-file-explorer-enabled .crisp-fe-folder-chevron.is-empty { flex-basis: 15px; visibility: hidden; }
 body.crisp-file-explorer-enabled .crisp-fe-browser-entry:hover { background: var(--crisp-fe-browser-hover) !important; }
 body.crisp-file-explorer-enabled .crisp-fe-browser-entry.is-active { background: var(--crisp-fe-browser-selected) !important; }
 body.crisp-file-explorer-enabled .crisp-fe-browser-entry.is-active .crisp-fe-browser-entry-icon { color: var(--interactive-accent); }
