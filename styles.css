@@ -574,8 +574,9 @@ body.crisp-file-explorer-enabled.is-mobile .crisp-fe-rail {
 
 }
 
-/* Lightweight two-pane browser. Inherit the host's translucency; no new glass layer. */
-body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explorer"].crisp-fe-browser-open > :is(.nav-header, .nav-files-container) {
+/* Lightweight two-pane browser. Inherit the host's translucency; no new glass layer.
+   Obsidian 1.16 moved the native list into .view-content; before that it sat directly in the leaf. */
+body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explorer"].crisp-fe-browser-open > :is(.nav-header, .nav-files-container, .view-content) {
   display: none !important;
 }
 body.crisp-file-explorer-enabled .crisp-fe-browser {
