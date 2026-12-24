@@ -1099,7 +1099,7 @@ body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explore
    way they slide away from their tick. */
 
 body.crisp-file-explorer-enabled .nav-files-container.crisp-fe-container.crisp-fe-tree {
-  --crisp-fe-tree-line: color-mix(in srgb, var(--text-muted) 34%, transparent);
+  --crisp-fe-tree-line: color-mix(in srgb, var(--text-muted) 27%, transparent);
   --crisp-fe-tree-radius: 5px;
 }
 
@@ -1111,6 +1111,19 @@ body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-ch
   --crisp-fe-tree-lead: 0px;
   --crisp-fe-tree-tail: 0px;
   --crisp-fe-tree-row-mid: var(--crisp-fe-tree-mid, 16px);
+  --crisp-fe-tree-shift: 0px;
+  --crisp-fe-tree-join: 0px;
+}
+
+/* A file is one row, so its midline needs no measuring, wrapped or not. */
+body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .nav-file {
+  --crisp-fe-tree-row-mid: 50%;
+}
+
+/* An expanded folder whose label slid aside: its trunk grows up to meet the
+   connector that now runs past it. */
+body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .crisp-fe-tree-join > .tree-item-children > .tree-item {
+  --crisp-fe-tree-join: var(--crisp-fe-tree-join-reach, 0px);
 }
 
 body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .tree-item::before,
@@ -1126,13 +1139,19 @@ body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-ch
 body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .tree-item::before {
   top: 0;
   height: var(--crisp-fe-tree-row-mid);
-  width: var(--crisp-fe-tree-file-stub, 30px);
+  width: calc(var(--crisp-fe-tree-file-stub, 30px) + var(--crisp-fe-tree-shift));
   border-bottom: 1px solid var(--crisp-fe-tree-line);
   border-bottom-left-radius: var(--crisp-fe-tree-radius);
+  /* Same pace as the label it leads to. */
+  transition: width 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree.crisp-fe-is-dragging .tree-item-children > .tree-item::before {
+  transition: none;
 }
 
 body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .nav-folder::before {
-  width: var(--crisp-fe-tree-folder-stub, 15px);
+  width: calc(var(--crisp-fe-tree-folder-stub, 15px) + var(--crisp-fe-tree-shift));
 }
 
 /* Trunk carries on to the next sibling, across the row gap, or across the
@@ -1153,11 +1172,86 @@ body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-ch
    any siblings above it that are not rendered yet. */
 body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .tree-item:not(.tree-item ~ .tree-item)::before,
 body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .tree-item:not(.tree-item ~ .tree-item):is(:has(~ .tree-item), .crisp-fe-tree-more)::after {
-  top: calc(-1 * (var(--crisp-fe-tree-reach, 10px) + var(--crisp-fe-tree-lead)));
+  top: calc(-1 * (var(--crisp-fe-tree-reach, 10px) + var(--crisp-fe-tree-lead) + var(--crisp-fe-tree-join)));
 }
 
 body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .tree-item:not(.tree-item ~ .tree-item)::before {
-  height: calc(var(--crisp-fe-tree-row-mid) + var(--crisp-fe-tree-reach, 10px) + var(--crisp-fe-tree-lead));
+  height: calc(var(--crisp-fe-tree-row-mid) + var(--crisp-fe-tree-reach, 10px) + var(--crisp-fe-tree-lead) + var(--crisp-fe-tree-join));
+}
+
+/* The branch that leads to the active file, and the trunk under the pointer. */
+body.crisp-file-explorer-enabled .crisp-fe-tree-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+body.crisp-file-explorer-enabled .crisp-fe-tree-route path {
+  fill: none;
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+}
+
+body.crisp-file-explorer-enabled .crisp-fe-tree-branch {
+  stroke: color-mix(in srgb, var(--crisp-fe-accent) 72%, var(--text-muted));
+}
+
+body.crisp-file-explorer-enabled .crisp-fe-tree-hot-line {
+  stroke: var(--text-muted);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+body.crisp-file-explorer-enabled .crisp-fe-tree-hot-line.is-visible {
+  opacity: 0.75;
+}
+
+body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree-hot,
+body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree-hot .tree-item-self {
+  cursor: pointer !important;
+}
+
+/* The click will fold the trunk, not open the row it runs through. */
+body.crisp-file-explorer-enabled
+  .workspace-leaf-content[data-type="file-explorer"]
+  .nav-files-container.crisp-fe-container.crisp-fe-tree-hot
+  :is(.nav-file-title, .nav-folder-title).crisp-fe-item:not(.crisp-fe-active):hover {
+  background: transparent !important;
+}
+
+/* Names the folder while its own row is scrolled out of view. */
+body.crisp-file-explorer-enabled .crisp-fe-tree-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  max-width: 180px;
+  padding: 2px 8px;
+  overflow: hidden;
+  border-radius: var(--radius-s, 4px);
+  background: var(--background-modifier-message, #333);
+  color: var(--text-on-accent, #fff);
+  font-size: var(--font-ui-smaller, 12px);
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+body.crisp-file-explorer-enabled .crisp-fe-tree-name.is-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.crisp-file-explorer-enabled .crisp-fe-container.crisp-fe-tree .tree-item-children > .tree-item::before,
+  body.crisp-file-explorer-enabled .crisp-fe-tree-hot-line,
+  body.crisp-file-explorer-enabled .crisp-fe-tree-name {
+    transition: none;
+  }
 }
 
 /* Brand header (logo, name, slogan) shared by all Crisp settings pages */
