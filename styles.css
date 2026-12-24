@@ -304,7 +304,9 @@ body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="gear"] .crisp-fe-
   body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="snorlaxface"]:hover .crisp-fe-orb-image,
   body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="batman"]:hover .crisp-fe-orb-image,
   body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="superman"]:hover .crisp-fe-orb-image,
-  body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="spiderman"]:hover .crisp-fe-orb-image {
+  body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="spiderman"]:hover .crisp-fe-orb-image,
+  body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="christmasreindeer"]:hover .crisp-fe-orb-image,
+  body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="christmastree"]:hover .crisp-fe-orb-image {
     animation: crisp-fe-character-breathe 900ms ease-in-out infinite;
   }
 }
@@ -332,6 +334,10 @@ body.crisp-file-explorer-enabled .crisp-fe-orb[data-orb-style="gear"] .crisp-fe-
 
   body.crisp-file-explorer-enabled .crisp-fe-orb.is-dragging .crisp-fe-orb-ball {
     scale: 1;
+  }
+
+  body.crisp-file-explorer-enabled .crisp-fe-orb .crisp-fe-orb-image {
+    animation: none !important;
   }
 }
 
@@ -522,18 +528,8 @@ body.crisp-file-explorer-enabled
   .workspace-leaf-content[data-type="file-explorer"]
   .nav-files-container.crisp-fe-container
   :is(.nav-file-title, .nav-folder-title).crisp-fe-item.crisp-fe-active::after {
-  content: "" !important;
-  display: block !important;
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--crisp-fe-accent) !important;
-  transform: translateY(-50%);
-  opacity: 0.75;
-  pointer-events: none;
+  display: none !important;
+  content: none !important;
 }
 
 body.crisp-file-explorer-enabled
@@ -1027,7 +1023,7 @@ body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explore
   }
 }
 
-.workspace-leaf-content[data-type="file-explorer"] .tree-item-self > .crisp-fe-order-pin {
+.workspace-leaf-content[data-type="file-explorer"] :is(.tree-item-self, .crisp-fe-folder-row, .crisp-fe-browser-entry) > .crisp-fe-order-pin {
   display: flex;
   align-items: center;
   flex: none;
@@ -1037,7 +1033,7 @@ body.crisp-file-explorer-enabled .workspace-leaf-content[data-type="file-explore
   opacity: 0.35;
 }
 
-.workspace-leaf-content[data-type="file-explorer"] .tree-item-self > .crisp-fe-order-pin svg {
+.workspace-leaf-content[data-type="file-explorer"] :is(.tree-item-self, .crisp-fe-folder-row, .crisp-fe-browser-entry) > .crisp-fe-order-pin svg {
   width: 12px;
   height: 12px;
   transform: rotate(45deg);
