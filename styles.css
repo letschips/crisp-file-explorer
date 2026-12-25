@@ -784,7 +784,7 @@ body.crisp-file-explorer-enabled .crisp-fe-browser-label {
 }
 body.crisp-file-explorer-enabled .crisp-fe-browser-path {
   color: var(--text-faint);
-  font-size: 10px;
+  font-size: 11px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
