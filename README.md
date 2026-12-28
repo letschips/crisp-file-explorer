@@ -4,7 +4,7 @@ Crisp File Explorer adds an animated rail, a draggable spring orb, and an option
 
 Crisp File Explorer 给 Obsidian 原生文件树加一条动效轨道和一个可以拖动的弹簧小球，另有可选的轻量双栏浏览。文件树本身仍是 Obsidian 原生的，插件只在旁边加轨道和交互。
 
-当前版本 `0.5.3`，更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 功能
 
@@ -41,6 +41,11 @@ Crisp File Explorer 给 Obsidian 原生文件树加一条动效轨道和一个�
 - 收起的文件夹里有圈出的项目时，文件夹名下会出现一小段铅笔线。
 - 改名或移动后标记跟着走。标记存在插件设置里，不改笔记内容。
 - 设置页可以看到圈出的数量，并一次全部擦掉。
+
+### 显示笔记标题
+
+- 在设置里填一些文件名（如 `article`），这些笔记会在文件树、双栏、标签页和正文上方显示 `title` 属性。留空则关闭。
+- 只改显示，文件名不变；重命名时仍显示真实文件名。
 
 ### 轻量双栏浏览
 
